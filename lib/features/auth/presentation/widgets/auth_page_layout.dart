@@ -4,18 +4,16 @@ import 'package:flutter/widgets.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 
-/// Shared chrome for the Firebase and local sign-in screens.
+/// Shared chrome for the sign-in screen.
 class AuthPageLayout extends StatelessWidget {
   const AuthPageLayout({
     super.key,
     required this.subtitle,
     required this.children,
-    this.stepLabel,
     this.footer,
   });
 
   final String subtitle;
-  final String? stepLabel;
   final List<Widget> children;
   final Widget? footer;
 
@@ -64,17 +62,6 @@ class AuthPageLayout extends StatelessWidget {
                   style: theme.typography.caption
                       ?.copyWith(color: AppColors.neutral),
                 ),
-                if (stepLabel != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    stepLabel!,
-                    textAlign: TextAlign.center,
-                    style: theme.typography.caption?.copyWith(
-                      color: AppColors.brand,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
                 const SizedBox(height: AppSpacing.xl),
                 ...children,
                 if (footer != null) ...[

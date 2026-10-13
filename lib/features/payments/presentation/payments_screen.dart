@@ -3,14 +3,20 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/constants/enums.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/database_providers.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/student_names.dart';
 import '../../../core/widgets/app_confirm_dialog.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_filter_bar.dart';
 import '../../../core/widgets/app_info_bar.dart';
 import '../../../core/widgets/app_page.dart';
+import '../../../core/services/bulk_import_service.dart';
+import '../../import/presentation/bulk_import_dialog.dart';
+import '../../receipts/presentation/receipt_preview_dialog.dart';
 import 'payment_form_dialog.dart';
 
 class PaymentsScreen extends ConsumerStatefulWidget {
@@ -22,12 +28,11 @@ class PaymentsScreen extends ConsumerStatefulWidget {
 
 class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   String _query = '';
+  PaymentMethod? _methodFilter;
 
   Future<void> _printReceipt(Payment p) async {
     try {
-      final service = ref.read(receiptServiceProvider);
-      final data = await service.gather(p);
-      await service.printReceipt(data);
+      await showReceiptPreviewDialog(context, ref, p);
     } catch (e) {
       if (mounted) AppInfo.error(context, 'Could not open receipt: $e');
     }
@@ -55,14 +60,32 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   @override
   Widget build(BuildContext context) {
     final paymentsAsync = ref.watch(paymentsStreamProvider);
+    final names = StudentNames.index(
+      ref.watch(studentsStreamProvider).asData?.value ?? const [],
+    );
     final symbol =
         ref.watch(settingsStreamProvider).asData?.value?.currencySymbol ?? 'PKR';
     final query = _query.toLowerCase();
 
     return AppPage(
-      title: 'Payments',
-      subtitle: 'Record payments and print receipts',
+      title: 'Revenue',
+      subtitle: 'Record collections and print receipts',
       actions: [
+        fluent.Button(
+          onPressed: () => showBulkImportDialog(
+            context,
+            ref,
+            kind: BulkImportKind.payments,
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(fluent.FluentIcons.upload),
+              SizedBox(width: 6),
+              Text('Bulk upload'),
+            ],
+          ),
+        ),
         fluent.FilledButton(
           onPressed: () => showPaymentFormDialog(context, ref),
           child: const Row(
@@ -78,13 +101,23 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          fluent.TextBox(
-            placeholder: 'Search by student, receipt no or method…',
-            prefix: const Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Icon(fluent.FluentIcons.search, size: 14),
-            ),
-            onChanged: (v) => setState(() => _query = v),
+          AppFilterBar(
+            searchPlaceholder:
+                'Search by student, S. No, receipt, ID, method, remarks, or amount…',
+            onSearchChanged: (v) => setState(() => _query = v),
+            filters: [
+              fluent.ComboBox<PaymentMethod?>(
+                value: _methodFilter,
+                placeholder: const Text('All methods'),
+                items: [
+                  const fluent.ComboBoxItem(
+                      value: null, child: Text('All methods')),
+                  for (final m in PaymentMethod.values)
+                    fluent.ComboBoxItem(value: m, child: Text(m.label)),
+                ],
+                onChanged: (v) => setState(() => _methodFilter = v),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
           Expanded(
@@ -93,11 +126,22 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
               error: (e, _) => AppErrorState(error: e),
               data: (payments) {
                 final filtered = payments.where((p) {
+                  if (_methodFilter != null && p.paymentMethod != _methodFilter) {
+                    return false;
+                  }
                   return query.isEmpty ||
-                      p.studentNameSnapshot.toLowerCase().contains(query) ||
+                      StudentNames.resolve(
+                        names,
+                        p.studentId,
+                        p.studentNameSnapshot,
+                      ).toLowerCase().contains(query) ||
                       p.receiptNo.toLowerCase().contains(query) ||
+                      (p.sNo ?? '').toLowerCase().contains(query) ||
                       p.studentId.toLowerCase().contains(query) ||
-                      p.paymentMethod.label.toLowerCase().contains(query);
+                      p.paymentMethod.label.toLowerCase().contains(query) ||
+                      p.amountPaid.toString().contains(query) ||
+                      (p.remarks ?? '').toLowerCase().contains(query) ||
+                      (p.receivedBy ?? '').toLowerCase().contains(query);
                 }).toList();
                 if (filtered.isEmpty) {
                   return AppEmptyState(
@@ -112,19 +156,32 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 }
                 return AppDataTable(
                   columns: const [
+                    AppColumn('S. No', flex: 2),
                     AppColumn('Receipt No', flex: 3),
                     AppColumn('Student', flex: 3),
                     AppColumn('Month', flex: 2),
                     AppColumn('Method', flex: 2),
                     AppColumn('Date', flex: 2),
                     AppColumn('Amount', flex: 2, alignEnd: true),
+                    AppColumn('Remarks', flex: 3),
                   ],
                   rowCount: filtered.length,
+                  onRowTap: (i) => _printReceipt(filtered[i]),
                   cellsBuilder: (i) {
                     final p = filtered[i];
                     return [
-                      AppCell(p.receiptNo, bold: true),
-                      AppCell(p.studentNameSnapshot),
+                      AppCell(
+                        (p.sNo ?? '').trim().isEmpty ? '-' : p.sNo!.trim(),
+                        bold: true,
+                      ),
+                      AppCell(p.receiptNo),
+                      AppCell(
+                        StudentNames.resolve(
+                          names,
+                          p.studentId,
+                          p.studentNameSnapshot,
+                        ),
+                      ),
                       AppCell(Formatters.monthShort(p.month)),
                       AppCell(p.paymentMethod.label),
                       AppCell(Formatters.date(p.date)),
@@ -137,6 +194,12 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                      ),
+                      AppCell(
+                        (p.remarks ?? '').trim().isEmpty
+                            ? '-'
+                            : p.remarks!.trim(),
+                        muted: (p.remarks ?? '').trim().isEmpty,
                       ),
                     ];
                   },

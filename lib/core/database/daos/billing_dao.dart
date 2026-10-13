@@ -25,6 +25,11 @@ class BillingDao extends DatabaseAccessor<AppDatabase>
   Future<List<MonthlyBill>> getForMonth(DateTime month) =>
       (select(monthlyBills)..where((t) => t.month.equals(month))).get();
 
+  /// Bills whose [billingId] uses this month token (`BILL-SEP2026-…`).
+  /// Used so new IDs stay unique even when sequences have gaps.
+  Future<List<MonthlyBill>> withBillingIdPrefix(String prefix) =>
+      (select(monthlyBills)..where((t) => t.billingId.like('$prefix%'))).get();
+
   Future<MonthlyBill?> findById(int id) =>
       (select(monthlyBills)..where((t) => t.id.equals(id))).getSingleOrNull();
 
@@ -65,6 +70,28 @@ class BillingDao extends DatabaseAccessor<AppDatabase>
 
   Future<int> deleteBill(int id) =>
       (delete(monthlyBills)..where((t) => t.id.equals(id))).go();
+
+  /// Copies the current student name onto every bill for [studentId].
+  Future<int> updateNameSnapshots(String studentId, String name) {
+    return (update(monthlyBills)..where((t) => t.studentId.equals(studentId)))
+        .write(
+      MonthlyBillsCompanion(
+        studentNameSnapshot: Value(name),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<int> rewriteRoomSnapshot(String fromRoom, String toRoom) {
+    return (update(monthlyBills)
+          ..where((t) => t.roomNoSnapshot.equals(fromRoom)))
+        .write(
+      MonthlyBillsCompanion(
+        roomNoSnapshot: Value(toRoom),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
 
   Future<double> expectedIncomeForMonth(DateTime month) async {
     final sum = monthlyBills.totalBill.sum();

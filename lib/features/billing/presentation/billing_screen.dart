@@ -7,14 +7,21 @@ import '../../../core/constants/enums.dart';
 import '../../../core/providers/database_providers.dart';
 import '../../../core/providers/ui_providers.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/student_names.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_filter_bar.dart';
 import '../../../core/widgets/app_info_bar.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/app_status_badge.dart';
+import '../../../core/widgets/fee_status_cards.dart';
 import '../../../core/widgets/month_selector.dart';
+import '../../payments/presentation/payment_form_dialog.dart';
+import '../../students/presentation/student_profile_dialog.dart';
+import '../domain/fee_promise.dart';
 import 'bill_extras_dialog.dart';
 import 'billing_providers.dart';
+import 'promise_date_dialog.dart';
 
 class BillingScreen extends ConsumerStatefulWidget {
   const BillingScreen({super.key});
@@ -25,65 +32,15 @@ class BillingScreen extends ConsumerStatefulWidget {
 
 class _BillingScreenState extends ConsumerState<BillingScreen> {
   PaymentStatus? _statusFilter;
+  String? _roomFilter;
+  FeePromiseFilter _promiseFilter = FeePromiseFilter.all;
+  String _query = '';
   bool _generating = false;
 
-  /// Nudges the admin to back up before a bulk billing run when reminders are on
-  /// and the last backup is missing or stale. Returns true to proceed.
-  Future<bool> _confirmBackup() async {
-    final settings = await ref.read(settingsRepositoryProvider).get();
-    if (settings == null || !settings.backupReminderEnabled) return true;
-    final last = settings.lastBackupAt;
-    final stale =
-        last == null || DateTime.now().difference(last).inDays >= 7;
-    if (!stale) return true;
-    if (!mounted) return true;
-
-    final choice = await fluent.showDialog<String>(
-      context: context,
-      builder: (context) => fluent.ContentDialog(
-        title: const Text('Back up before generating?'),
-        content: Text(
-          last == null
-              ? 'No backup exists yet. Generating bills changes your data — '
-                  'creating a backup first is recommended.'
-              : 'Your last backup was on ${Formatters.date(last)}. '
-                  'Create a fresh backup before generating bills?',
-        ),
-        actions: [
-          fluent.Button(
-            onPressed: () => Navigator.of(context).pop('cancel'),
-            child: const Text('Cancel'),
-          ),
-          fluent.Button(
-            onPressed: () => Navigator.of(context).pop('continue'),
-            child: const Text('Continue Without Backup'),
-          ),
-          fluent.FilledButton(
-            onPressed: () => Navigator.of(context).pop('backup'),
-            child: const Text('Back Up Now'),
-          ),
-        ],
-      ),
-    );
-    if (choice == null || choice == 'cancel') return false;
-    if (choice == 'backup') {
-      try {
-        await ref.read(backupServiceProvider).createBackup();
-        if (mounted) AppInfo.success(context, 'Backup created.');
-      } catch (e) {
-        if (mounted) AppInfo.error(context, 'Backup failed: $e');
-        return false;
-      }
-    }
-    return true;
-  }
-
   Future<void> _generate() async {
-    final proceed = await _confirmBackup();
-    if (!proceed) return;
-    final month = ref.read(selectedMonthProvider);
     setState(() => _generating = true);
     try {
+      final month = ref.read(selectedMonthProvider);
       final result =
           await ref.read(billingRepositoryProvider).generateForMonth(month);
       if (mounted) {
@@ -101,14 +58,20 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final billsAsync = ref.watch(billsForSelectedMonthProvider);
-    final totals = ref.watch(billingTotalsProvider);
+    final billsAsync = ref.watch(billingStreamProvider);
+    final fees = watchMonthFees(ref);
+    final openBills = fees.openBills;
+    final totals = fees.totals;
+    final counts = fees.counts;
+    final names = StudentNames.index(
+      ref.watch(studentsStreamProvider).asData?.value ?? const [],
+    );
     final symbol =
         ref.watch(settingsStreamProvider).asData?.value?.currencySymbol ?? 'PKR';
 
     return AppPage(
-      title: 'Monthly Billing',
-      subtitle: 'Generate and manage monthly bills',
+      title: 'Fee',
+      subtitle: 'Generate and manage student fees',
       actions: [
         const MonthSelector(),
         fluent.FilledButton(
@@ -131,8 +94,22 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         children: [
           _SummaryStrip(totals: totals, symbol: symbol),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
+          FeeStatusCards(
+            paid: counts.paid,
+            partial: counts.partial,
+            unpaid: counts.unpaid,
+            onPaid: () => setState(() => _statusFilter = PaymentStatus.paid),
+            onPartial: () =>
+                setState(() => _statusFilter = PaymentStatus.partial),
+            onUnpaid: () =>
+                setState(() => _statusFilter = PaymentStatus.unpaid),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppFilterBar(
+            searchPlaceholder:
+                'Search by student, ID, room, slip or promise note…',
+            onSearchChanged: (v) => setState(() => _query = v),
+            filters: [
               fluent.ComboBox<PaymentStatus?>(
                 value: _statusFilter,
                 placeholder: const Text('All statuses'),
@@ -144,6 +121,26 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 ],
                 onChanged: (v) => setState(() => _statusFilter = v),
               ),
+              fluent.ComboBox<String>(
+                value: _roomFilter ?? '__all__',
+                items: [
+                  const fluent.ComboBoxItem(
+                      value: '__all__', child: Text('All rooms')),
+                  for (final r in _roomsFrom(openBills))
+                    fluent.ComboBoxItem(value: r, child: Text(r)),
+                ],
+                onChanged: (v) => setState(
+                    () => _roomFilter = v == null || v == '__all__' ? null : v),
+              ),
+              fluent.ComboBox<FeePromiseFilter>(
+                value: _promiseFilter,
+                items: [
+                  for (final f in FeePromiseFilter.values)
+                    fluent.ComboBoxItem(value: f, child: Text(f.label)),
+                ],
+                onChanged: (v) =>
+                    setState(() => _promiseFilter = v ?? FeePromiseFilter.all),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -151,12 +148,33 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             child: billsAsync.when(
               loading: () => const AppLoading(),
               error: (e, _) => AppErrorState(error: e),
-              data: (bills) {
-                final filtered = _statusFilter == null
-                    ? bills
-                    : bills
-                        .where((b) => b.paymentStatus == _statusFilter)
-                        .toList();
+              data: (_) {
+                final query = _query.trim().toLowerCase();
+                final filtered = openBills.where((b) {
+                  if (_statusFilter != null &&
+                      b.paymentStatus != _statusFilter) {
+                    return false;
+                  }
+                  if (_roomFilter != null &&
+                      (b.roomNoSnapshot ?? '') != _roomFilter) {
+                    return false;
+                  }
+                  if (!FeePromise.matches(b, _promiseFilter)) return false;
+                  if (query.isEmpty) return true;
+                  final name = StudentNames.resolve(
+                    names,
+                    b.studentId,
+                    b.studentNameSnapshot,
+                  );
+                  return name.toLowerCase().contains(query) ||
+                      b.studentId.toLowerCase().contains(query) ||
+                      (b.roomNoSnapshot ?? '').toLowerCase().contains(query) ||
+                      (b.slipNo ?? '').toLowerCase().contains(query) ||
+                      b.billingId.toLowerCase().contains(query) ||
+                      (b.promisedNote ?? '').toLowerCase().contains(query) ||
+                      FeePromise.label(b).toLowerCase().contains(query);
+                }).toList()
+                  ..sort(FeePromise.compare);
                 if (filtered.isEmpty) {
                   return AppEmptyState(
                     icon: fluent.FluentIcons.calculator,
@@ -172,13 +190,24 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     AppColumn('Total', flex: 2, alignEnd: true),
                     AppColumn('Received', flex: 2, alignEnd: true),
                     AppColumn('Remaining', flex: 2, alignEnd: true),
+                    AppColumn('Promise', flex: 2),
                     AppColumn('Status', flex: 2),
                   ],
                   rowCount: filtered.length,
+                  onRowTap: (i) => showStudentProfileById(
+                      context, ref, filtered[i].studentId),
                   cellsBuilder: (i) {
                     final b = filtered[i];
+                    final promise = FeePromise.of(b);
                     return [
-                      AppCell(b.studentNameSnapshot, bold: true),
+                      AppCell(
+                        StudentNames.resolve(
+                          names,
+                          b.studentId,
+                          b.studentNameSnapshot,
+                        ),
+                        bold: true,
+                      ),
                       AppCell(b.roomNoSnapshot ?? '-'),
                       Align(
                         alignment: Alignment.centerRight,
@@ -196,16 +225,50 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           Formatters.currency(b.remaining, symbol: symbol),
                         ),
                       ),
+                      AppCell(
+                        FeePromise.label(b),
+                        muted: promise == FeePromiseState.none,
+                        color: promise == FeePromiseState.none
+                            ? null
+                            : FeePromise.color(promise),
+                      ),
                       AppStatusBadge.payment(b.paymentStatus),
                     ];
                   },
-                  rowActions: (i) => [
-                    fluent.IconButton(
-                      icon: const Icon(fluent.FluentIcons.edit, size: 14),
-                      onPressed: () =>
-                          showBillExtrasDialog(context, ref, filtered[i]),
-                    ),
-                  ],
+                  rowActions: (i) {
+                    final bill = filtered[i];
+                    return [
+                      fluent.Tooltip(
+                        message: 'Record payment',
+                        child: fluent.IconButton(
+                          icon: const Icon(fluent.FluentIcons.money, size: 14),
+                          onPressed: () => showPaymentFormDialog(
+                            context,
+                            ref,
+                            studentId: bill.studentId,
+                          ),
+                        ),
+                      ),
+                      if (bill.remaining > 0)
+                        fluent.Tooltip(
+                          message: 'Promise date',
+                          child: fluent.IconButton(
+                            icon: const Icon(fluent.FluentIcons.calendar,
+                                size: 14),
+                            onPressed: () =>
+                                showPromiseDateDialog(context, ref, bill),
+                          ),
+                        ),
+                      fluent.Tooltip(
+                        message: 'Edit extras',
+                        child: fluent.IconButton(
+                          icon: const Icon(fluent.FluentIcons.edit, size: 14),
+                          onPressed: () =>
+                              showBillExtrasDialog(context, ref, bill),
+                        ),
+                      ),
+                    ];
+                  },
                 );
               },
             ),
@@ -213,6 +276,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         ],
       ),
     );
+  }
+
+  List<String> _roomsFrom(List bills) {
+    final rooms = {
+      for (final b in bills)
+        if ((b.roomNoSnapshot ?? '').isNotEmpty) b.roomNoSnapshot as String,
+    }.toList()
+      ..sort();
+    return rooms;
   }
 }
 

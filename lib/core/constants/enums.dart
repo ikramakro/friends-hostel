@@ -9,13 +9,22 @@ library;
 enum StudentStatus {
   active,
   left,
-  pending;
+  pending,
+  setCancelled;
 
   String get label => switch (this) {
         StudentStatus.active => 'Active',
         StudentStatus.left => 'Left',
         StudentStatus.pending => 'Pending',
+        StudentStatus.setCancelled => 'Set Cancel',
       };
+
+  /// Active residents occupy a bed on the Rooms screen.
+  bool get occupiesRoom => this == StudentStatus.active;
+
+  /// Left or set-cancelled — no longer a current resident.
+  bool get isClosed =>
+      this == StudentStatus.left || this == StudentStatus.setCancelled;
 }
 
 /// Status of a student's refundable security deposit.
@@ -43,6 +52,45 @@ enum PaymentStatus {
         PaymentStatus.paid => 'Paid',
         PaymentStatus.unpaid => 'Unpaid',
         PaymentStatus.partial => 'Partial',
+      };
+
+  /// Wording used on Home / Rooms cards and in ledger exports.
+  String get feeLabel => switch (this) {
+        PaymentStatus.paid => 'Paid',
+        PaymentStatus.unpaid => 'Unpaid',
+        PaymentStatus.partial => 'Partial paid',
+      };
+}
+
+/// Whether a remaining bill has a promised pay date, and if that date is due.
+enum FeePromiseState {
+  none,
+  upcoming,
+  dueToday,
+  overdue;
+
+  String get label => switch (this) {
+        FeePromiseState.none => 'No date',
+        FeePromiseState.upcoming => 'Promised',
+        FeePromiseState.dueToday => 'Due today',
+        FeePromiseState.overdue => 'Overdue',
+      };
+}
+
+/// Filter for promised pay dates on Fee / Home.
+enum FeePromiseFilter {
+  all,
+  promised,
+  dueToday,
+  overdue,
+  noDate;
+
+  String get label => switch (this) {
+        FeePromiseFilter.all => 'All promises',
+        FeePromiseFilter.promised => 'Has date',
+        FeePromiseFilter.dueToday => 'Due today',
+        FeePromiseFilter.overdue => 'Overdue',
+        FeePromiseFilter.noDate => 'No date',
       };
 }
 

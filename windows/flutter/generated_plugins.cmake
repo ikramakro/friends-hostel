@@ -3,8 +3,6 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  firebase_core
-  printing
   screen_retriever_windows
   window_manager
 )

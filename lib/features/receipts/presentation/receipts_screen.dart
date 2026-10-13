@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/providers/database_providers.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/student_names.dart';
 import '../../../core/widgets/app_data_table.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_page.dart';
@@ -23,6 +24,9 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
   @override
   Widget build(BuildContext context) {
     final paymentsAsync = ref.watch(paymentsStreamProvider);
+    final names = StudentNames.index(
+      ref.watch(studentsStreamProvider).asData?.value ?? const [],
+    );
     final symbol =
         ref.watch(settingsStreamProvider).asData?.value?.currencySymbol ?? 'PKR';
     final query = _query.toLowerCase();
@@ -34,7 +38,7 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           fluent.TextBox(
-            placeholder: 'Search receipts by student or number…',
+            placeholder: 'Search receipts by student, S. No, or receipt no…',
             prefix: const Padding(
               padding: EdgeInsets.only(left: 8),
               child: Icon(fluent.FluentIcons.search, size: 14),
@@ -49,8 +53,13 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
               data: (payments) {
                 final filtered = payments.where((p) {
                   return query.isEmpty ||
-                      p.studentNameSnapshot.toLowerCase().contains(query) ||
-                      p.receiptNo.toLowerCase().contains(query);
+                      StudentNames.resolve(
+                        names,
+                        p.studentId,
+                        p.studentNameSnapshot,
+                      ).toLowerCase().contains(query) ||
+                      p.receiptNo.toLowerCase().contains(query) ||
+                      (p.sNo ?? '').toLowerCase().contains(query);
                 }).toList();
                 if (filtered.isEmpty) {
                   return const AppEmptyState(
@@ -61,6 +70,7 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
                 }
                 return AppDataTable(
                   columns: const [
+                    AppColumn('S. No', flex: 2),
                     AppColumn('Receipt No', flex: 3),
                     AppColumn('Student', flex: 3),
                     AppColumn('Month', flex: 2),
@@ -73,8 +83,18 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
                   cellsBuilder: (i) {
                     final p = filtered[i];
                     return [
-                      AppCell(p.receiptNo, bold: true),
-                      AppCell(p.studentNameSnapshot),
+                      AppCell(
+                        (p.sNo ?? '').trim().isEmpty ? '-' : p.sNo!.trim(),
+                        bold: true,
+                      ),
+                      AppCell(p.receiptNo),
+                      AppCell(
+                        StudentNames.resolve(
+                          names,
+                          p.studentId,
+                          p.studentNameSnapshot,
+                        ),
+                      ),
                       AppCell(Formatters.monthShort(p.month)),
                       AppCell(Formatters.date(p.date)),
                       Align(

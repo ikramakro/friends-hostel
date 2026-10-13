@@ -82,9 +82,21 @@ class StudentsDao extends DatabaseAccessor<AppDatabase>
       update(students).replace(entry);
 
   Future<int> markAsLeft(int id, DateTime leavingDate) {
+    return _setClosedStatus(id, StudentStatus.left, leavingDate);
+  }
+
+  Future<int> cancelSet(int id, DateTime leavingDate) {
+    return _setClosedStatus(id, StudentStatus.setCancelled, leavingDate);
+  }
+
+  Future<int> _setClosedStatus(
+    int id,
+    StudentStatus status,
+    DateTime leavingDate,
+  ) {
     return (update(students)..where((t) => t.id.equals(id))).write(
       StudentsCompanion(
-        status: const Value(StudentStatus.left),
+        status: Value(status),
         leavingDate: Value(leavingDate),
         updatedAt: Value(DateTime.now()),
       ),

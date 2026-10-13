@@ -1,11 +1,14 @@
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/system_file_opener.dart';
 
 /// Everything needed to render a payment receipt, gathered from the DB.
 class ReceiptData {
@@ -23,6 +26,8 @@ class ReceiptData {
 
   String get currency => settings?.currencySymbol ?? 'PKR';
   String get hostelName => settings?.hostelName ?? 'Friends 3 Hostel';
+  String? get hostelAddress => settings?.hostelAddress;
+  String? get hostelContact => settings?.hostelContact;
 }
 
 /// Builds, previews, prints and saves A4 payment receipts.
@@ -48,7 +53,8 @@ class ReceiptService {
     final doc = pw.Document();
     final p = data.payment;
     final bill = data.bill;
-    String money(num? v) => Formatters.currency(v ?? 0, symbol: data.currency);
+    String money(num? v) =>
+        _pdf(Formatters.currency(v ?? 0, symbol: data.currency));
 
     doc.addPage(
       pw.Page(
@@ -72,24 +78,26 @@ class ReceiptService {
               ),
               pw.SizedBox(height: 16),
               _twoCol([
-                ('Receipt No', p.receiptNo),
-                ('Payment Date', Formatters.date(p.date)),
-                ('Student ID', p.studentId),
-                ('Month', Formatters.monthLong(p.month)),
-                ('Student Name', data.student?.name ?? p.studentNameSnapshot),
-                ('Father Name', data.student?.fatherName ?? '-'),
-                ('Room No', data.student?.roomNo ?? bill?.roomNoSnapshot ?? '-'),
-                ('Bed No', data.student?.bedNo ?? '-'),
+                ('S. No', _pdf((p.sNo ?? '').trim().isEmpty ? '-' : p.sNo!.trim())),
+                ('Receipt No', _pdf(p.receiptNo)),
+                ('Payment Date', _pdf(Formatters.date(p.date))),
+                ('Student ID', _pdf(p.studentId)),
+                ('Month', _pdf(Formatters.monthLong(p.month))),
+                ('Student Name', _pdf(data.student?.name ?? p.studentNameSnapshot)),
+                ('Father Name', _pdf(data.student?.fatherName ?? '-')),
+                ('Room No', _pdf(data.student?.roomNo ?? bill?.roomNoSnapshot ?? '-')),
+                ('Bed No', _pdf(data.student?.bedNo ?? '-')),
               ]),
               pw.SizedBox(height: 16),
               _breakdownTable(data, money),
               pw.SizedBox(height: 12),
               _twoCol([
-                ('Payment Method', p.paymentMethod.label),
-                ('Received By', p.receivedBy ?? '-'),
+                ('Payment Method', _pdf(p.paymentMethod.label)),
+                ('Received By', _pdf(p.receivedBy ?? '-')),
+                if ((p.remarks ?? '').trim().isNotEmpty)
+                  ('Remarks', _pdf(p.remarks!.trim())),
               ]),
-              pw.Spacer(),
-              pw.SizedBox(height: 40),
+              pw.SizedBox(height: 48),
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
@@ -135,12 +143,21 @@ class ReceiptService {
         pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text(data.hostelName,
+            pw.Text(_pdf(data.hostelName),
                 style: pw.TextStyle(
                     fontSize: 18, fontWeight: pw.FontWeight.bold)),
-            pw.Text('Hostel Management System',
-                style: const pw.TextStyle(
-                    fontSize: 10, color: PdfColors.grey600)),
+            if (data.hostelAddress != null)
+              pw.Text(_pdf(data.hostelAddress),
+                  style: const pw.TextStyle(
+                      fontSize: 10, color: PdfColors.grey600)),
+            if (data.hostelContact != null)
+              pw.Text(_pdf(data.hostelContact),
+                  style: const pw.TextStyle(
+                      fontSize: 10, color: PdfColors.grey600)),
+            if (data.hostelAddress == null && data.hostelContact == null)
+              pw.Text('Hostel Management System',
+                  style: const pw.TextStyle(
+                      fontSize: 10, color: PdfColors.grey600)),
           ],
         ),
       ],
@@ -239,15 +256,55 @@ class ReceiptService {
     );
   }
 
+  /// Helvetica cannot draw most Unicode; map to Latin-1 so print does not fail.
+  static String _pdf(String? raw) {
+    final t = raw ?? '-';
+    final buffer = StringBuffer();
+    for (final rune in t.runes) {
+      buffer.writeCharCode(switch (rune) {
+        0x2018 || 0x2019 || 0x201B => 0x27, // '
+        0x201C || 0x201D => 0x22, // "
+        0x2013 || 0x2014 => 0x2D, // -
+        _ when rune <= 0xFF => rune,
+        _ => 0x3F, // ?
+      });
+    }
+    return buffer.toString();
+  }
+
   Future<void> printReceipt(ReceiptData data) async {
-    await Printing.layoutPdf(onLayout: (_) => buildPdf(data));
+    final bytes = await buildPdf(data);
+    await openPdf(
+      bytes,
+      'receipt_${data.payment.receiptNo}.pdf',
+      print: true,
+    );
   }
 
   Future<void> sharePdf(ReceiptData data) async {
     final bytes = await buildPdf(data);
-    await Printing.sharePdf(
-      bytes: bytes,
-      filename: 'receipt_${data.payment.receiptNo}.pdf',
-    );
+    await openPdf(bytes, 'receipt_${data.payment.receiptNo}.pdf');
+  }
+
+  /// Writes the PDF to Downloads and either prints it or opens it.
+  ///
+  /// The `printing` plugin's layout sheet hangs inside this Fluent desktop
+  /// shell, so we hand the file to the OS (`open -p` / Print verb).
+  Future<void> openPdf(
+    Uint8List bytes,
+    String filename, {
+    bool print = false,
+  }) async {
+    final safe = filename.replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_');
+    final dir = await getDownloadsDirectory() ?? await getTemporaryDirectory();
+    await dir.create(recursive: true);
+    final file = File(p.join(dir.path, safe));
+    await file.writeAsBytes(bytes, flush: true);
+    final error = print
+        ? await SystemFileOpener.printFile(file.path)
+        : await SystemFileOpener.open(file.path);
+    if (error != null) {
+      throw Exception(error);
+    }
   }
 }

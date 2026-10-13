@@ -95,6 +95,61 @@ class $StudentsTable extends Students with TableInfo<$StudentsTable, Student> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _presentAddressMeta = const VerificationMeta(
+    'presentAddress',
+  );
+  @override
+  late final GeneratedColumn<String> presentAddress = GeneratedColumn<String>(
+    'present_address',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _institutionMeta = const VerificationMeta(
+    'institution',
+  );
+  @override
+  late final GeneratedColumn<String> institution = GeneratedColumn<String>(
+    'institution',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nationalityMeta = const VerificationMeta(
+    'nationality',
+  );
+  @override
+  late final GeneratedColumn<String> nationality = GeneratedColumn<String>(
+    'nationality',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _educationTypeMeta = const VerificationMeta(
+    'educationType',
+  );
+  @override
+  late final GeneratedColumn<String> educationType = GeneratedColumn<String>(
+    'education_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _semesterMeta = const VerificationMeta(
+    'semester',
+  );
+  @override
+  late final GeneratedColumn<String> semester = GeneratedColumn<String>(
+    'semester',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _roomNoMeta = const VerificationMeta('roomNo');
   @override
   late final GeneratedColumn<String> roomNo = GeneratedColumn<String>(
@@ -237,6 +292,11 @@ class $StudentsTable extends Students with TableInfo<$StudentsTable, Student> {
     contact,
     guardianContact,
     address,
+    presentAddress,
+    institution,
+    nationality,
+    educationType,
+    semester,
     roomNo,
     bedNo,
     joiningDate,
@@ -312,6 +372,48 @@ class $StudentsTable extends Students with TableInfo<$StudentsTable, Student> {
       context.handle(
         _addressMeta,
         address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
+    if (data.containsKey('present_address')) {
+      context.handle(
+        _presentAddressMeta,
+        presentAddress.isAcceptableOrUnknown(
+          data['present_address']!,
+          _presentAddressMeta,
+        ),
+      );
+    }
+    if (data.containsKey('institution')) {
+      context.handle(
+        _institutionMeta,
+        institution.isAcceptableOrUnknown(
+          data['institution']!,
+          _institutionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nationality')) {
+      context.handle(
+        _nationalityMeta,
+        nationality.isAcceptableOrUnknown(
+          data['nationality']!,
+          _nationalityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('education_type')) {
+      context.handle(
+        _educationTypeMeta,
+        educationType.isAcceptableOrUnknown(
+          data['education_type']!,
+          _educationTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('semester')) {
+      context.handle(
+        _semesterMeta,
+        semester.isAcceptableOrUnknown(data['semester']!, _semesterMeta),
       );
     }
     if (data.containsKey('room_no')) {
@@ -427,6 +529,26 @@ class $StudentsTable extends Students with TableInfo<$StudentsTable, Student> {
         DriftSqlType.string,
         data['${effectivePrefix}address'],
       ),
+      presentAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}present_address'],
+      ),
+      institution: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}institution'],
+      ),
+      nationality: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nationality'],
+      ),
+      educationType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}education_type'],
+      ),
+      semester: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}semester'],
+      ),
       roomNo: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}room_no'],
@@ -505,6 +627,11 @@ class Student extends DataClass implements Insertable<Student> {
   final String? contact;
   final String? guardianContact;
   final String? address;
+  final String? presentAddress;
+  final String? institution;
+  final String? nationality;
+  final String? educationType;
+  final String? semester;
   final String? roomNo;
   final String? bedNo;
   final DateTime? joiningDate;
@@ -526,6 +653,11 @@ class Student extends DataClass implements Insertable<Student> {
     this.contact,
     this.guardianContact,
     this.address,
+    this.presentAddress,
+    this.institution,
+    this.nationality,
+    this.educationType,
+    this.semester,
     this.roomNo,
     this.bedNo,
     this.joiningDate,
@@ -559,6 +691,21 @@ class Student extends DataClass implements Insertable<Student> {
     }
     if (!nullToAbsent || address != null) {
       map['address'] = Variable<String>(address);
+    }
+    if (!nullToAbsent || presentAddress != null) {
+      map['present_address'] = Variable<String>(presentAddress);
+    }
+    if (!nullToAbsent || institution != null) {
+      map['institution'] = Variable<String>(institution);
+    }
+    if (!nullToAbsent || nationality != null) {
+      map['nationality'] = Variable<String>(nationality);
+    }
+    if (!nullToAbsent || educationType != null) {
+      map['education_type'] = Variable<String>(educationType);
+    }
+    if (!nullToAbsent || semester != null) {
+      map['semester'] = Variable<String>(semester);
     }
     if (!nullToAbsent || roomNo != null) {
       map['room_no'] = Variable<String>(roomNo);
@@ -613,6 +760,21 @@ class Student extends DataClass implements Insertable<Student> {
       address: address == null && nullToAbsent
           ? const Value.absent()
           : Value(address),
+      presentAddress: presentAddress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(presentAddress),
+      institution: institution == null && nullToAbsent
+          ? const Value.absent()
+          : Value(institution),
+      nationality: nationality == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nationality),
+      educationType: educationType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(educationType),
+      semester: semester == null && nullToAbsent
+          ? const Value.absent()
+          : Value(semester),
       roomNo: roomNo == null && nullToAbsent
           ? const Value.absent()
           : Value(roomNo),
@@ -652,6 +814,11 @@ class Student extends DataClass implements Insertable<Student> {
       contact: serializer.fromJson<String?>(json['contact']),
       guardianContact: serializer.fromJson<String?>(json['guardianContact']),
       address: serializer.fromJson<String?>(json['address']),
+      presentAddress: serializer.fromJson<String?>(json['presentAddress']),
+      institution: serializer.fromJson<String?>(json['institution']),
+      nationality: serializer.fromJson<String?>(json['nationality']),
+      educationType: serializer.fromJson<String?>(json['educationType']),
+      semester: serializer.fromJson<String?>(json['semester']),
       roomNo: serializer.fromJson<String?>(json['roomNo']),
       bedNo: serializer.fromJson<String?>(json['bedNo']),
       joiningDate: serializer.fromJson<DateTime?>(json['joiningDate']),
@@ -681,6 +848,11 @@ class Student extends DataClass implements Insertable<Student> {
       'contact': serializer.toJson<String?>(contact),
       'guardianContact': serializer.toJson<String?>(guardianContact),
       'address': serializer.toJson<String?>(address),
+      'presentAddress': serializer.toJson<String?>(presentAddress),
+      'institution': serializer.toJson<String?>(institution),
+      'nationality': serializer.toJson<String?>(nationality),
+      'educationType': serializer.toJson<String?>(educationType),
+      'semester': serializer.toJson<String?>(semester),
       'roomNo': serializer.toJson<String?>(roomNo),
       'bedNo': serializer.toJson<String?>(bedNo),
       'joiningDate': serializer.toJson<DateTime?>(joiningDate),
@@ -711,6 +883,11 @@ class Student extends DataClass implements Insertable<Student> {
     Value<String?> contact = const Value.absent(),
     Value<String?> guardianContact = const Value.absent(),
     Value<String?> address = const Value.absent(),
+    Value<String?> presentAddress = const Value.absent(),
+    Value<String?> institution = const Value.absent(),
+    Value<String?> nationality = const Value.absent(),
+    Value<String?> educationType = const Value.absent(),
+    Value<String?> semester = const Value.absent(),
     Value<String?> roomNo = const Value.absent(),
     Value<String?> bedNo = const Value.absent(),
     Value<DateTime?> joiningDate = const Value.absent(),
@@ -734,6 +911,15 @@ class Student extends DataClass implements Insertable<Student> {
         ? guardianContact.value
         : this.guardianContact,
     address: address.present ? address.value : this.address,
+    presentAddress: presentAddress.present
+        ? presentAddress.value
+        : this.presentAddress,
+    institution: institution.present ? institution.value : this.institution,
+    nationality: nationality.present ? nationality.value : this.nationality,
+    educationType: educationType.present
+        ? educationType.value
+        : this.educationType,
+    semester: semester.present ? semester.value : this.semester,
     roomNo: roomNo.present ? roomNo.value : this.roomNo,
     bedNo: bedNo.present ? bedNo.value : this.bedNo,
     joiningDate: joiningDate.present ? joiningDate.value : this.joiningDate,
@@ -761,6 +947,19 @@ class Student extends DataClass implements Insertable<Student> {
           ? data.guardianContact.value
           : this.guardianContact,
       address: data.address.present ? data.address.value : this.address,
+      presentAddress: data.presentAddress.present
+          ? data.presentAddress.value
+          : this.presentAddress,
+      institution: data.institution.present
+          ? data.institution.value
+          : this.institution,
+      nationality: data.nationality.present
+          ? data.nationality.value
+          : this.nationality,
+      educationType: data.educationType.present
+          ? data.educationType.value
+          : this.educationType,
+      semester: data.semester.present ? data.semester.value : this.semester,
       roomNo: data.roomNo.present ? data.roomNo.value : this.roomNo,
       bedNo: data.bedNo.present ? data.bedNo.value : this.bedNo,
       joiningDate: data.joiningDate.present
@@ -797,6 +996,11 @@ class Student extends DataClass implements Insertable<Student> {
           ..write('contact: $contact, ')
           ..write('guardianContact: $guardianContact, ')
           ..write('address: $address, ')
+          ..write('presentAddress: $presentAddress, ')
+          ..write('institution: $institution, ')
+          ..write('nationality: $nationality, ')
+          ..write('educationType: $educationType, ')
+          ..write('semester: $semester, ')
           ..write('roomNo: $roomNo, ')
           ..write('bedNo: $bedNo, ')
           ..write('joiningDate: $joiningDate, ')
@@ -814,7 +1018,7 @@ class Student extends DataClass implements Insertable<Student> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     studentId,
     name,
@@ -823,6 +1027,11 @@ class Student extends DataClass implements Insertable<Student> {
     contact,
     guardianContact,
     address,
+    presentAddress,
+    institution,
+    nationality,
+    educationType,
+    semester,
     roomNo,
     bedNo,
     joiningDate,
@@ -835,7 +1044,7 @@ class Student extends DataClass implements Insertable<Student> {
     notes,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -848,6 +1057,11 @@ class Student extends DataClass implements Insertable<Student> {
           other.contact == this.contact &&
           other.guardianContact == this.guardianContact &&
           other.address == this.address &&
+          other.presentAddress == this.presentAddress &&
+          other.institution == this.institution &&
+          other.nationality == this.nationality &&
+          other.educationType == this.educationType &&
+          other.semester == this.semester &&
           other.roomNo == this.roomNo &&
           other.bedNo == this.bedNo &&
           other.joiningDate == this.joiningDate &&
@@ -871,6 +1085,11 @@ class StudentsCompanion extends UpdateCompanion<Student> {
   final Value<String?> contact;
   final Value<String?> guardianContact;
   final Value<String?> address;
+  final Value<String?> presentAddress;
+  final Value<String?> institution;
+  final Value<String?> nationality;
+  final Value<String?> educationType;
+  final Value<String?> semester;
   final Value<String?> roomNo;
   final Value<String?> bedNo;
   final Value<DateTime?> joiningDate;
@@ -892,6 +1111,11 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     this.contact = const Value.absent(),
     this.guardianContact = const Value.absent(),
     this.address = const Value.absent(),
+    this.presentAddress = const Value.absent(),
+    this.institution = const Value.absent(),
+    this.nationality = const Value.absent(),
+    this.educationType = const Value.absent(),
+    this.semester = const Value.absent(),
     this.roomNo = const Value.absent(),
     this.bedNo = const Value.absent(),
     this.joiningDate = const Value.absent(),
@@ -914,6 +1138,11 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     this.contact = const Value.absent(),
     this.guardianContact = const Value.absent(),
     this.address = const Value.absent(),
+    this.presentAddress = const Value.absent(),
+    this.institution = const Value.absent(),
+    this.nationality = const Value.absent(),
+    this.educationType = const Value.absent(),
+    this.semester = const Value.absent(),
     this.roomNo = const Value.absent(),
     this.bedNo = const Value.absent(),
     this.joiningDate = const Value.absent(),
@@ -937,6 +1166,11 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     Expression<String>? contact,
     Expression<String>? guardianContact,
     Expression<String>? address,
+    Expression<String>? presentAddress,
+    Expression<String>? institution,
+    Expression<String>? nationality,
+    Expression<String>? educationType,
+    Expression<String>? semester,
     Expression<String>? roomNo,
     Expression<String>? bedNo,
     Expression<DateTime>? joiningDate,
@@ -959,6 +1193,11 @@ class StudentsCompanion extends UpdateCompanion<Student> {
       if (contact != null) 'contact': contact,
       if (guardianContact != null) 'guardian_contact': guardianContact,
       if (address != null) 'address': address,
+      if (presentAddress != null) 'present_address': presentAddress,
+      if (institution != null) 'institution': institution,
+      if (nationality != null) 'nationality': nationality,
+      if (educationType != null) 'education_type': educationType,
+      if (semester != null) 'semester': semester,
       if (roomNo != null) 'room_no': roomNo,
       if (bedNo != null) 'bed_no': bedNo,
       if (joiningDate != null) 'joining_date': joiningDate,
@@ -984,6 +1223,11 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     Value<String?>? contact,
     Value<String?>? guardianContact,
     Value<String?>? address,
+    Value<String?>? presentAddress,
+    Value<String?>? institution,
+    Value<String?>? nationality,
+    Value<String?>? educationType,
+    Value<String?>? semester,
     Value<String?>? roomNo,
     Value<String?>? bedNo,
     Value<DateTime?>? joiningDate,
@@ -1006,6 +1250,11 @@ class StudentsCompanion extends UpdateCompanion<Student> {
       contact: contact ?? this.contact,
       guardianContact: guardianContact ?? this.guardianContact,
       address: address ?? this.address,
+      presentAddress: presentAddress ?? this.presentAddress,
+      institution: institution ?? this.institution,
+      nationality: nationality ?? this.nationality,
+      educationType: educationType ?? this.educationType,
+      semester: semester ?? this.semester,
       roomNo: roomNo ?? this.roomNo,
       bedNo: bedNo ?? this.bedNo,
       joiningDate: joiningDate ?? this.joiningDate,
@@ -1048,6 +1297,21 @@ class StudentsCompanion extends UpdateCompanion<Student> {
     }
     if (address.present) {
       map['address'] = Variable<String>(address.value);
+    }
+    if (presentAddress.present) {
+      map['present_address'] = Variable<String>(presentAddress.value);
+    }
+    if (institution.present) {
+      map['institution'] = Variable<String>(institution.value);
+    }
+    if (nationality.present) {
+      map['nationality'] = Variable<String>(nationality.value);
+    }
+    if (educationType.present) {
+      map['education_type'] = Variable<String>(educationType.value);
+    }
+    if (semester.present) {
+      map['semester'] = Variable<String>(semester.value);
     }
     if (roomNo.present) {
       map['room_no'] = Variable<String>(roomNo.value);
@@ -1105,6 +1369,11 @@ class StudentsCompanion extends UpdateCompanion<Student> {
           ..write('contact: $contact, ')
           ..write('guardianContact: $guardianContact, ')
           ..write('address: $address, ')
+          ..write('presentAddress: $presentAddress, ')
+          ..write('institution: $institution, ')
+          ..write('nationality: $nationality, ')
+          ..write('educationType: $educationType, ')
+          ..write('semester: $semester, ')
           ..write('roomNo: $roomNo, ')
           ..write('bedNo: $bedNo, ')
           ..write('joiningDate: $joiningDate, ')
@@ -1778,6 +2047,29 @@ class $MonthlyBillsTable extends MonthlyBills
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _promisedPayDateMeta = const VerificationMeta(
+    'promisedPayDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> promisedPayDate =
+      GeneratedColumn<DateTime>(
+        'promised_pay_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _promisedNoteMeta = const VerificationMeta(
+    'promisedNote',
+  );
+  @override
+  late final GeneratedColumn<String> promisedNote = GeneratedColumn<String>(
+    'promised_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1822,6 +2114,8 @@ class $MonthlyBillsTable extends MonthlyBills
     slipNo,
     billDate,
     remarks,
+    promisedPayDate,
+    promisedNote,
     createdAt,
     updatedAt,
   ];
@@ -1953,6 +2247,24 @@ class $MonthlyBillsTable extends MonthlyBills
         remarks.isAcceptableOrUnknown(data['remarks']!, _remarksMeta),
       );
     }
+    if (data.containsKey('promised_pay_date')) {
+      context.handle(
+        _promisedPayDateMeta,
+        promisedPayDate.isAcceptableOrUnknown(
+          data['promised_pay_date']!,
+          _promisedPayDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('promised_note')) {
+      context.handle(
+        _promisedNoteMeta,
+        promisedNote.isAcceptableOrUnknown(
+          data['promised_note']!,
+          _promisedNoteMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2048,6 +2360,14 @@ class $MonthlyBillsTable extends MonthlyBills
         DriftSqlType.string,
         data['${effectivePrefix}remarks'],
       ),
+      promisedPayDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}promised_pay_date'],
+      ),
+      promisedNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}promised_note'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2091,6 +2411,10 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
   final String? slipNo;
   final DateTime billDate;
   final String? remarks;
+
+  /// Date the student said they will pay the remaining amount.
+  final DateTime? promisedPayDate;
+  final String? promisedNote;
   final DateTime createdAt;
   final DateTime updatedAt;
   const MonthlyBill({
@@ -2112,6 +2436,8 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
     this.slipNo,
     required this.billDate,
     this.remarks,
+    this.promisedPayDate,
+    this.promisedNote,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2146,6 +2472,12 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
     if (!nullToAbsent || remarks != null) {
       map['remarks'] = Variable<String>(remarks);
     }
+    if (!nullToAbsent || promisedPayDate != null) {
+      map['promised_pay_date'] = Variable<DateTime>(promisedPayDate);
+    }
+    if (!nullToAbsent || promisedNote != null) {
+      map['promised_note'] = Variable<String>(promisedNote);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -2177,6 +2509,12 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
       remarks: remarks == null && nullToAbsent
           ? const Value.absent()
           : Value(remarks),
+      promisedPayDate: promisedPayDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(promisedPayDate),
+      promisedNote: promisedNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(promisedNote),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2210,6 +2548,8 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
       slipNo: serializer.fromJson<String?>(json['slipNo']),
       billDate: serializer.fromJson<DateTime>(json['billDate']),
       remarks: serializer.fromJson<String?>(json['remarks']),
+      promisedPayDate: serializer.fromJson<DateTime?>(json['promisedPayDate']),
+      promisedNote: serializer.fromJson<String?>(json['promisedNote']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2238,6 +2578,8 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
       'slipNo': serializer.toJson<String?>(slipNo),
       'billDate': serializer.toJson<DateTime>(billDate),
       'remarks': serializer.toJson<String?>(remarks),
+      'promisedPayDate': serializer.toJson<DateTime?>(promisedPayDate),
+      'promisedNote': serializer.toJson<String?>(promisedNote),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2262,6 +2604,8 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
     Value<String?> slipNo = const Value.absent(),
     DateTime? billDate,
     Value<String?> remarks = const Value.absent(),
+    Value<DateTime?> promisedPayDate = const Value.absent(),
+    Value<String?> promisedNote = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => MonthlyBill(
@@ -2285,6 +2629,10 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
     slipNo: slipNo.present ? slipNo.value : this.slipNo,
     billDate: billDate ?? this.billDate,
     remarks: remarks.present ? remarks.value : this.remarks,
+    promisedPayDate: promisedPayDate.present
+        ? promisedPayDate.value
+        : this.promisedPayDate,
+    promisedNote: promisedNote.present ? promisedNote.value : this.promisedNote,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2316,6 +2664,12 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
       slipNo: data.slipNo.present ? data.slipNo.value : this.slipNo,
       billDate: data.billDate.present ? data.billDate.value : this.billDate,
       remarks: data.remarks.present ? data.remarks.value : this.remarks,
+      promisedPayDate: data.promisedPayDate.present
+          ? data.promisedPayDate.value
+          : this.promisedPayDate,
+      promisedNote: data.promisedNote.present
+          ? data.promisedNote.value
+          : this.promisedNote,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2342,6 +2696,8 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
           ..write('slipNo: $slipNo, ')
           ..write('billDate: $billDate, ')
           ..write('remarks: $remarks, ')
+          ..write('promisedPayDate: $promisedPayDate, ')
+          ..write('promisedNote: $promisedNote, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2349,7 +2705,7 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     billingId,
     month,
@@ -2368,9 +2724,11 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
     slipNo,
     billDate,
     remarks,
+    promisedPayDate,
+    promisedNote,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2393,6 +2751,8 @@ class MonthlyBill extends DataClass implements Insertable<MonthlyBill> {
           other.slipNo == this.slipNo &&
           other.billDate == this.billDate &&
           other.remarks == this.remarks &&
+          other.promisedPayDate == this.promisedPayDate &&
+          other.promisedNote == this.promisedNote &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2416,6 +2776,8 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
   final Value<String?> slipNo;
   final Value<DateTime> billDate;
   final Value<String?> remarks;
+  final Value<DateTime?> promisedPayDate;
+  final Value<String?> promisedNote;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const MonthlyBillsCompanion({
@@ -2437,6 +2799,8 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
     this.slipNo = const Value.absent(),
     this.billDate = const Value.absent(),
     this.remarks = const Value.absent(),
+    this.promisedPayDate = const Value.absent(),
+    this.promisedNote = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -2459,6 +2823,8 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
     this.slipNo = const Value.absent(),
     this.billDate = const Value.absent(),
     this.remarks = const Value.absent(),
+    this.promisedPayDate = const Value.absent(),
+    this.promisedNote = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : billingId = Value(billingId),
@@ -2484,6 +2850,8 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
     Expression<String>? slipNo,
     Expression<DateTime>? billDate,
     Expression<String>? remarks,
+    Expression<DateTime>? promisedPayDate,
+    Expression<String>? promisedNote,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -2507,6 +2875,8 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
       if (slipNo != null) 'slip_no': slipNo,
       if (billDate != null) 'bill_date': billDate,
       if (remarks != null) 'remarks': remarks,
+      if (promisedPayDate != null) 'promised_pay_date': promisedPayDate,
+      if (promisedNote != null) 'promised_note': promisedNote,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -2531,6 +2901,8 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
     Value<String?>? slipNo,
     Value<DateTime>? billDate,
     Value<String?>? remarks,
+    Value<DateTime?>? promisedPayDate,
+    Value<String?>? promisedNote,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -2553,6 +2925,8 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
       slipNo: slipNo ?? this.slipNo,
       billDate: billDate ?? this.billDate,
       remarks: remarks ?? this.remarks,
+      promisedPayDate: promisedPayDate ?? this.promisedPayDate,
+      promisedNote: promisedNote ?? this.promisedNote,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -2619,6 +2993,12 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
     if (remarks.present) {
       map['remarks'] = Variable<String>(remarks.value);
     }
+    if (promisedPayDate.present) {
+      map['promised_pay_date'] = Variable<DateTime>(promisedPayDate.value);
+    }
+    if (promisedNote.present) {
+      map['promised_note'] = Variable<String>(promisedNote.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2649,6 +3029,8 @@ class MonthlyBillsCompanion extends UpdateCompanion<MonthlyBill> {
           ..write('slipNo: $slipNo, ')
           ..write('billDate: $billDate, ')
           ..write('remarks: $remarks, ')
+          ..write('promisedPayDate: $promisedPayDate, ')
+          ..write('promisedNote: $promisedNote, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2771,6 +3153,15 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _sNoMeta = const VerificationMeta('sNo');
+  @override
+  late final GeneratedColumn<String> sNo = GeneratedColumn<String>(
+    's_no',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _remarksMeta = const VerificationMeta(
     'remarks',
   );
@@ -2818,6 +3209,7 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     paymentMethod,
     receivedBy,
     receiptNo,
+    sNo,
     remarks,
     createdAt,
     updatedAt,
@@ -2900,6 +3292,12 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     } else if (isInserting) {
       context.missing(_receiptNoMeta);
     }
+    if (data.containsKey('s_no')) {
+      context.handle(
+        _sNoMeta,
+        sNo.isAcceptableOrUnknown(data['s_no']!, _sNoMeta),
+      );
+    }
     if (data.containsKey('remarks')) {
       context.handle(
         _remarksMeta,
@@ -2969,6 +3367,10 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
         DriftSqlType.string,
         data['${effectivePrefix}receipt_no'],
       )!,
+      sNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}s_no'],
+      ),
       remarks: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}remarks'],
@@ -3008,6 +3410,9 @@ class Payment extends DataClass implements Insertable<Payment> {
   final PaymentMethod paymentMethod;
   final String? receivedBy;
   final String receiptNo;
+
+  /// Serial from the paper receipt book (S. No).
+  final String? sNo;
   final String? remarks;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -3022,6 +3427,7 @@ class Payment extends DataClass implements Insertable<Payment> {
     required this.paymentMethod,
     this.receivedBy,
     required this.receiptNo,
+    this.sNo,
     this.remarks,
     required this.createdAt,
     required this.updatedAt,
@@ -3045,6 +3451,9 @@ class Payment extends DataClass implements Insertable<Payment> {
       map['received_by'] = Variable<String>(receivedBy);
     }
     map['receipt_no'] = Variable<String>(receiptNo);
+    if (!nullToAbsent || sNo != null) {
+      map['s_no'] = Variable<String>(sNo);
+    }
     if (!nullToAbsent || remarks != null) {
       map['remarks'] = Variable<String>(remarks);
     }
@@ -3067,6 +3476,7 @@ class Payment extends DataClass implements Insertable<Payment> {
           ? const Value.absent()
           : Value(receivedBy),
       receiptNo: Value(receiptNo),
+      sNo: sNo == null && nullToAbsent ? const Value.absent() : Value(sNo),
       remarks: remarks == null && nullToAbsent
           ? const Value.absent()
           : Value(remarks),
@@ -3095,6 +3505,7 @@ class Payment extends DataClass implements Insertable<Payment> {
       ),
       receivedBy: serializer.fromJson<String?>(json['receivedBy']),
       receiptNo: serializer.fromJson<String>(json['receiptNo']),
+      sNo: serializer.fromJson<String?>(json['sNo']),
       remarks: serializer.fromJson<String?>(json['remarks']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -3116,6 +3527,7 @@ class Payment extends DataClass implements Insertable<Payment> {
       ),
       'receivedBy': serializer.toJson<String?>(receivedBy),
       'receiptNo': serializer.toJson<String>(receiptNo),
+      'sNo': serializer.toJson<String?>(sNo),
       'remarks': serializer.toJson<String?>(remarks),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -3133,6 +3545,7 @@ class Payment extends DataClass implements Insertable<Payment> {
     PaymentMethod? paymentMethod,
     Value<String?> receivedBy = const Value.absent(),
     String? receiptNo,
+    Value<String?> sNo = const Value.absent(),
     Value<String?> remarks = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -3147,6 +3560,7 @@ class Payment extends DataClass implements Insertable<Payment> {
     paymentMethod: paymentMethod ?? this.paymentMethod,
     receivedBy: receivedBy.present ? receivedBy.value : this.receivedBy,
     receiptNo: receiptNo ?? this.receiptNo,
+    sNo: sNo.present ? sNo.value : this.sNo,
     remarks: remarks.present ? remarks.value : this.remarks,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -3171,6 +3585,7 @@ class Payment extends DataClass implements Insertable<Payment> {
           ? data.receivedBy.value
           : this.receivedBy,
       receiptNo: data.receiptNo.present ? data.receiptNo.value : this.receiptNo,
+      sNo: data.sNo.present ? data.sNo.value : this.sNo,
       remarks: data.remarks.present ? data.remarks.value : this.remarks,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -3190,6 +3605,7 @@ class Payment extends DataClass implements Insertable<Payment> {
           ..write('paymentMethod: $paymentMethod, ')
           ..write('receivedBy: $receivedBy, ')
           ..write('receiptNo: $receiptNo, ')
+          ..write('sNo: $sNo, ')
           ..write('remarks: $remarks, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -3209,6 +3625,7 @@ class Payment extends DataClass implements Insertable<Payment> {
     paymentMethod,
     receivedBy,
     receiptNo,
+    sNo,
     remarks,
     createdAt,
     updatedAt,
@@ -3227,6 +3644,7 @@ class Payment extends DataClass implements Insertable<Payment> {
           other.paymentMethod == this.paymentMethod &&
           other.receivedBy == this.receivedBy &&
           other.receiptNo == this.receiptNo &&
+          other.sNo == this.sNo &&
           other.remarks == this.remarks &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -3243,6 +3661,7 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
   final Value<PaymentMethod> paymentMethod;
   final Value<String?> receivedBy;
   final Value<String> receiptNo;
+  final Value<String?> sNo;
   final Value<String?> remarks;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -3257,6 +3676,7 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     this.paymentMethod = const Value.absent(),
     this.receivedBy = const Value.absent(),
     this.receiptNo = const Value.absent(),
+    this.sNo = const Value.absent(),
     this.remarks = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -3272,6 +3692,7 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     this.paymentMethod = const Value.absent(),
     this.receivedBy = const Value.absent(),
     required String receiptNo,
+    this.sNo = const Value.absent(),
     this.remarks = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -3292,6 +3713,7 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     Expression<String>? paymentMethod,
     Expression<String>? receivedBy,
     Expression<String>? receiptNo,
+    Expression<String>? sNo,
     Expression<String>? remarks,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -3308,6 +3730,7 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
       if (paymentMethod != null) 'payment_method': paymentMethod,
       if (receivedBy != null) 'received_by': receivedBy,
       if (receiptNo != null) 'receipt_no': receiptNo,
+      if (sNo != null) 's_no': sNo,
       if (remarks != null) 'remarks': remarks,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -3325,6 +3748,7 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     Value<PaymentMethod>? paymentMethod,
     Value<String?>? receivedBy,
     Value<String>? receiptNo,
+    Value<String?>? sNo,
     Value<String?>? remarks,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -3340,6 +3764,7 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       receivedBy: receivedBy ?? this.receivedBy,
       receiptNo: receiptNo ?? this.receiptNo,
+      sNo: sNo ?? this.sNo,
       remarks: remarks ?? this.remarks,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -3383,6 +3808,9 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     if (receiptNo.present) {
       map['receipt_no'] = Variable<String>(receiptNo.value);
     }
+    if (sNo.present) {
+      map['s_no'] = Variable<String>(sNo.value);
+    }
     if (remarks.present) {
       map['remarks'] = Variable<String>(remarks.value);
     }
@@ -3408,6 +3836,7 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
           ..write('paymentMethod: $paymentMethod, ')
           ..write('receivedBy: $receivedBy, ')
           ..write('receiptNo: $receiptNo, ')
+          ..write('sNo: $sNo, ')
           ..write('remarks: $remarks, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -8370,6 +8799,28 @@ class $AppSettingsTable extends AppSettings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _hostelAddressMeta = const VerificationMeta(
+    'hostelAddress',
+  );
+  @override
+  late final GeneratedColumn<String> hostelAddress = GeneratedColumn<String>(
+    'hostel_address',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hostelContactMeta = const VerificationMeta(
+    'hostelContact',
+  );
+  @override
+  late final GeneratedColumn<String> hostelContact = GeneratedColumn<String>(
+    'hostel_contact',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _defaultRentMeta = const VerificationMeta(
     'defaultRent',
   );
@@ -8380,7 +8831,7 @@ class $AppSettingsTable extends AppSettings
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(11000),
+    defaultValue: const Constant(12000),
   );
   static const VerificationMeta _defaultFoodFeeMeta = const VerificationMeta(
     'defaultFoodFee',
@@ -8392,7 +8843,30 @@ class $AppSettingsTable extends AppSettings
     false,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(6000),
+    defaultValue: const Constant(5000),
+  );
+  static const VerificationMeta _defaultSecurityDepositMeta =
+      const VerificationMeta('defaultSecurityDeposit');
+  @override
+  late final GeneratedColumn<double> defaultSecurityDeposit =
+      GeneratedColumn<double>(
+        'default_security_deposit',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      );
+  static const VerificationMeta _defaultBedsPerRoomMeta =
+      const VerificationMeta('defaultBedsPerRoom');
+  @override
+  late final GeneratedColumn<int> defaultBedsPerRoom = GeneratedColumn<int>(
+    'default_beds_per_room',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(4),
   );
   static const VerificationMeta _receiptPrefixMeta = const VerificationMeta(
     'receiptPrefix',
@@ -8496,8 +8970,12 @@ class $AppSettingsTable extends AppSettings
   List<GeneratedColumn> get $columns => [
     id,
     hostelName,
+    hostelAddress,
+    hostelContact,
     defaultRent,
     defaultFoodFee,
+    defaultSecurityDeposit,
+    defaultBedsPerRoom,
     receiptPrefix,
     currencySymbol,
     systemVersion,
@@ -8530,6 +9008,24 @@ class $AppSettingsTable extends AppSettings
     } else if (isInserting) {
       context.missing(_hostelNameMeta);
     }
+    if (data.containsKey('hostel_address')) {
+      context.handle(
+        _hostelAddressMeta,
+        hostelAddress.isAcceptableOrUnknown(
+          data['hostel_address']!,
+          _hostelAddressMeta,
+        ),
+      );
+    }
+    if (data.containsKey('hostel_contact')) {
+      context.handle(
+        _hostelContactMeta,
+        hostelContact.isAcceptableOrUnknown(
+          data['hostel_contact']!,
+          _hostelContactMeta,
+        ),
+      );
+    }
     if (data.containsKey('default_rent')) {
       context.handle(
         _defaultRentMeta,
@@ -8545,6 +9041,24 @@ class $AppSettingsTable extends AppSettings
         defaultFoodFee.isAcceptableOrUnknown(
           data['default_food_fee']!,
           _defaultFoodFeeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_security_deposit')) {
+      context.handle(
+        _defaultSecurityDepositMeta,
+        defaultSecurityDeposit.isAcceptableOrUnknown(
+          data['default_security_deposit']!,
+          _defaultSecurityDepositMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_beds_per_room')) {
+      context.handle(
+        _defaultBedsPerRoomMeta,
+        defaultBedsPerRoom.isAcceptableOrUnknown(
+          data['default_beds_per_room']!,
+          _defaultBedsPerRoomMeta,
         ),
       );
     }
@@ -8631,6 +9145,14 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}hostel_name'],
       )!,
+      hostelAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hostel_address'],
+      ),
+      hostelContact: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hostel_contact'],
+      ),
       defaultRent: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}default_rent'],
@@ -8638,6 +9160,14 @@ class $AppSettingsTable extends AppSettings
       defaultFoodFee: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}default_food_fee'],
+      )!,
+      defaultSecurityDeposit: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}default_security_deposit'],
+      )!,
+      defaultBedsPerRoom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_beds_per_room'],
       )!,
       receiptPrefix: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -8683,8 +9213,12 @@ class $AppSettingsTable extends AppSettings
 class AppSetting extends DataClass implements Insertable<AppSetting> {
   final int id;
   final String hostelName;
+  final String? hostelAddress;
+  final String? hostelContact;
   final double defaultRent;
   final double defaultFoodFee;
+  final double defaultSecurityDeposit;
+  final int defaultBedsPerRoom;
   final String receiptPrefix;
   final String currencySymbol;
   final String systemVersion;
@@ -8698,8 +9232,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   const AppSetting({
     required this.id,
     required this.hostelName,
+    this.hostelAddress,
+    this.hostelContact,
     required this.defaultRent,
     required this.defaultFoodFee,
+    required this.defaultSecurityDeposit,
+    required this.defaultBedsPerRoom,
     required this.receiptPrefix,
     required this.currencySymbol,
     required this.systemVersion,
@@ -8714,8 +9252,16 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['hostel_name'] = Variable<String>(hostelName);
+    if (!nullToAbsent || hostelAddress != null) {
+      map['hostel_address'] = Variable<String>(hostelAddress);
+    }
+    if (!nullToAbsent || hostelContact != null) {
+      map['hostel_contact'] = Variable<String>(hostelContact);
+    }
     map['default_rent'] = Variable<double>(defaultRent);
     map['default_food_fee'] = Variable<double>(defaultFoodFee);
+    map['default_security_deposit'] = Variable<double>(defaultSecurityDeposit);
+    map['default_beds_per_room'] = Variable<int>(defaultBedsPerRoom);
     map['receipt_prefix'] = Variable<String>(receiptPrefix);
     map['currency_symbol'] = Variable<String>(currencySymbol);
     map['system_version'] = Variable<String>(systemVersion);
@@ -8735,8 +9281,16 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return AppSettingsCompanion(
       id: Value(id),
       hostelName: Value(hostelName),
+      hostelAddress: hostelAddress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hostelAddress),
+      hostelContact: hostelContact == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hostelContact),
       defaultRent: Value(defaultRent),
       defaultFoodFee: Value(defaultFoodFee),
+      defaultSecurityDeposit: Value(defaultSecurityDeposit),
+      defaultBedsPerRoom: Value(defaultBedsPerRoom),
       receiptPrefix: Value(receiptPrefix),
       currencySymbol: Value(currencySymbol),
       systemVersion: Value(systemVersion),
@@ -8760,8 +9314,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return AppSetting(
       id: serializer.fromJson<int>(json['id']),
       hostelName: serializer.fromJson<String>(json['hostelName']),
+      hostelAddress: serializer.fromJson<String?>(json['hostelAddress']),
+      hostelContact: serializer.fromJson<String?>(json['hostelContact']),
       defaultRent: serializer.fromJson<double>(json['defaultRent']),
       defaultFoodFee: serializer.fromJson<double>(json['defaultFoodFee']),
+      defaultSecurityDeposit: serializer.fromJson<double>(
+        json['defaultSecurityDeposit'],
+      ),
+      defaultBedsPerRoom: serializer.fromJson<int>(json['defaultBedsPerRoom']),
       receiptPrefix: serializer.fromJson<String>(json['receiptPrefix']),
       currencySymbol: serializer.fromJson<String>(json['currencySymbol']),
       systemVersion: serializer.fromJson<String>(json['systemVersion']),
@@ -8782,8 +9342,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'hostelName': serializer.toJson<String>(hostelName),
+      'hostelAddress': serializer.toJson<String?>(hostelAddress),
+      'hostelContact': serializer.toJson<String?>(hostelContact),
       'defaultRent': serializer.toJson<double>(defaultRent),
       'defaultFoodFee': serializer.toJson<double>(defaultFoodFee),
+      'defaultSecurityDeposit': serializer.toJson<double>(
+        defaultSecurityDeposit,
+      ),
+      'defaultBedsPerRoom': serializer.toJson<int>(defaultBedsPerRoom),
       'receiptPrefix': serializer.toJson<String>(receiptPrefix),
       'currencySymbol': serializer.toJson<String>(currencySymbol),
       'systemVersion': serializer.toJson<String>(systemVersion),
@@ -8798,8 +9364,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   AppSetting copyWith({
     int? id,
     String? hostelName,
+    Value<String?> hostelAddress = const Value.absent(),
+    Value<String?> hostelContact = const Value.absent(),
     double? defaultRent,
     double? defaultFoodFee,
+    double? defaultSecurityDeposit,
+    int? defaultBedsPerRoom,
     String? receiptPrefix,
     String? currencySymbol,
     String? systemVersion,
@@ -8811,8 +9381,17 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   }) => AppSetting(
     id: id ?? this.id,
     hostelName: hostelName ?? this.hostelName,
+    hostelAddress: hostelAddress.present
+        ? hostelAddress.value
+        : this.hostelAddress,
+    hostelContact: hostelContact.present
+        ? hostelContact.value
+        : this.hostelContact,
     defaultRent: defaultRent ?? this.defaultRent,
     defaultFoodFee: defaultFoodFee ?? this.defaultFoodFee,
+    defaultSecurityDeposit:
+        defaultSecurityDeposit ?? this.defaultSecurityDeposit,
+    defaultBedsPerRoom: defaultBedsPerRoom ?? this.defaultBedsPerRoom,
     receiptPrefix: receiptPrefix ?? this.receiptPrefix,
     currencySymbol: currencySymbol ?? this.currencySymbol,
     systemVersion: systemVersion ?? this.systemVersion,
@@ -8830,12 +9409,24 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       hostelName: data.hostelName.present
           ? data.hostelName.value
           : this.hostelName,
+      hostelAddress: data.hostelAddress.present
+          ? data.hostelAddress.value
+          : this.hostelAddress,
+      hostelContact: data.hostelContact.present
+          ? data.hostelContact.value
+          : this.hostelContact,
       defaultRent: data.defaultRent.present
           ? data.defaultRent.value
           : this.defaultRent,
       defaultFoodFee: data.defaultFoodFee.present
           ? data.defaultFoodFee.value
           : this.defaultFoodFee,
+      defaultSecurityDeposit: data.defaultSecurityDeposit.present
+          ? data.defaultSecurityDeposit.value
+          : this.defaultSecurityDeposit,
+      defaultBedsPerRoom: data.defaultBedsPerRoom.present
+          ? data.defaultBedsPerRoom.value
+          : this.defaultBedsPerRoom,
       receiptPrefix: data.receiptPrefix.present
           ? data.receiptPrefix.value
           : this.receiptPrefix,
@@ -8864,8 +9455,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     return (StringBuffer('AppSetting(')
           ..write('id: $id, ')
           ..write('hostelName: $hostelName, ')
+          ..write('hostelAddress: $hostelAddress, ')
+          ..write('hostelContact: $hostelContact, ')
           ..write('defaultRent: $defaultRent, ')
           ..write('defaultFoodFee: $defaultFoodFee, ')
+          ..write('defaultSecurityDeposit: $defaultSecurityDeposit, ')
+          ..write('defaultBedsPerRoom: $defaultBedsPerRoom, ')
           ..write('receiptPrefix: $receiptPrefix, ')
           ..write('currencySymbol: $currencySymbol, ')
           ..write('systemVersion: $systemVersion, ')
@@ -8882,8 +9477,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   int get hashCode => Object.hash(
     id,
     hostelName,
+    hostelAddress,
+    hostelContact,
     defaultRent,
     defaultFoodFee,
+    defaultSecurityDeposit,
+    defaultBedsPerRoom,
     receiptPrefix,
     currencySymbol,
     systemVersion,
@@ -8899,8 +9498,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       (other is AppSetting &&
           other.id == this.id &&
           other.hostelName == this.hostelName &&
+          other.hostelAddress == this.hostelAddress &&
+          other.hostelContact == this.hostelContact &&
           other.defaultRent == this.defaultRent &&
           other.defaultFoodFee == this.defaultFoodFee &&
+          other.defaultSecurityDeposit == this.defaultSecurityDeposit &&
+          other.defaultBedsPerRoom == this.defaultBedsPerRoom &&
           other.receiptPrefix == this.receiptPrefix &&
           other.currencySymbol == this.currencySymbol &&
           other.systemVersion == this.systemVersion &&
@@ -8914,8 +9517,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<int> id;
   final Value<String> hostelName;
+  final Value<String?> hostelAddress;
+  final Value<String?> hostelContact;
   final Value<double> defaultRent;
   final Value<double> defaultFoodFee;
+  final Value<double> defaultSecurityDeposit;
+  final Value<int> defaultBedsPerRoom;
   final Value<String> receiptPrefix;
   final Value<String> currencySymbol;
   final Value<String> systemVersion;
@@ -8927,8 +9534,12 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.hostelName = const Value.absent(),
+    this.hostelAddress = const Value.absent(),
+    this.hostelContact = const Value.absent(),
     this.defaultRent = const Value.absent(),
     this.defaultFoodFee = const Value.absent(),
+    this.defaultSecurityDeposit = const Value.absent(),
+    this.defaultBedsPerRoom = const Value.absent(),
     this.receiptPrefix = const Value.absent(),
     this.currencySymbol = const Value.absent(),
     this.systemVersion = const Value.absent(),
@@ -8941,8 +9552,12 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
     required String hostelName,
+    this.hostelAddress = const Value.absent(),
+    this.hostelContact = const Value.absent(),
     this.defaultRent = const Value.absent(),
     this.defaultFoodFee = const Value.absent(),
+    this.defaultSecurityDeposit = const Value.absent(),
+    this.defaultBedsPerRoom = const Value.absent(),
     this.receiptPrefix = const Value.absent(),
     this.currencySymbol = const Value.absent(),
     this.systemVersion = const Value.absent(),
@@ -8955,8 +9570,12 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   static Insertable<AppSetting> custom({
     Expression<int>? id,
     Expression<String>? hostelName,
+    Expression<String>? hostelAddress,
+    Expression<String>? hostelContact,
     Expression<double>? defaultRent,
     Expression<double>? defaultFoodFee,
+    Expression<double>? defaultSecurityDeposit,
+    Expression<int>? defaultBedsPerRoom,
     Expression<String>? receiptPrefix,
     Expression<String>? currencySymbol,
     Expression<String>? systemVersion,
@@ -8969,8 +9588,14 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (hostelName != null) 'hostel_name': hostelName,
+      if (hostelAddress != null) 'hostel_address': hostelAddress,
+      if (hostelContact != null) 'hostel_contact': hostelContact,
       if (defaultRent != null) 'default_rent': defaultRent,
       if (defaultFoodFee != null) 'default_food_fee': defaultFoodFee,
+      if (defaultSecurityDeposit != null)
+        'default_security_deposit': defaultSecurityDeposit,
+      if (defaultBedsPerRoom != null)
+        'default_beds_per_room': defaultBedsPerRoom,
       if (receiptPrefix != null) 'receipt_prefix': receiptPrefix,
       if (currencySymbol != null) 'currency_symbol': currencySymbol,
       if (systemVersion != null) 'system_version': systemVersion,
@@ -8986,8 +9611,12 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   AppSettingsCompanion copyWith({
     Value<int>? id,
     Value<String>? hostelName,
+    Value<String?>? hostelAddress,
+    Value<String?>? hostelContact,
     Value<double>? defaultRent,
     Value<double>? defaultFoodFee,
+    Value<double>? defaultSecurityDeposit,
+    Value<int>? defaultBedsPerRoom,
     Value<String>? receiptPrefix,
     Value<String>? currencySymbol,
     Value<String>? systemVersion,
@@ -9000,8 +9629,13 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     return AppSettingsCompanion(
       id: id ?? this.id,
       hostelName: hostelName ?? this.hostelName,
+      hostelAddress: hostelAddress ?? this.hostelAddress,
+      hostelContact: hostelContact ?? this.hostelContact,
       defaultRent: defaultRent ?? this.defaultRent,
       defaultFoodFee: defaultFoodFee ?? this.defaultFoodFee,
+      defaultSecurityDeposit:
+          defaultSecurityDeposit ?? this.defaultSecurityDeposit,
+      defaultBedsPerRoom: defaultBedsPerRoom ?? this.defaultBedsPerRoom,
       receiptPrefix: receiptPrefix ?? this.receiptPrefix,
       currencySymbol: currencySymbol ?? this.currencySymbol,
       systemVersion: systemVersion ?? this.systemVersion,
@@ -9023,11 +9657,25 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (hostelName.present) {
       map['hostel_name'] = Variable<String>(hostelName.value);
     }
+    if (hostelAddress.present) {
+      map['hostel_address'] = Variable<String>(hostelAddress.value);
+    }
+    if (hostelContact.present) {
+      map['hostel_contact'] = Variable<String>(hostelContact.value);
+    }
     if (defaultRent.present) {
       map['default_rent'] = Variable<double>(defaultRent.value);
     }
     if (defaultFoodFee.present) {
       map['default_food_fee'] = Variable<double>(defaultFoodFee.value);
+    }
+    if (defaultSecurityDeposit.present) {
+      map['default_security_deposit'] = Variable<double>(
+        defaultSecurityDeposit.value,
+      );
+    }
+    if (defaultBedsPerRoom.present) {
+      map['default_beds_per_room'] = Variable<int>(defaultBedsPerRoom.value);
     }
     if (receiptPrefix.present) {
       map['receipt_prefix'] = Variable<String>(receiptPrefix.value);
@@ -9063,8 +9711,12 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     return (StringBuffer('AppSettingsCompanion(')
           ..write('id: $id, ')
           ..write('hostelName: $hostelName, ')
+          ..write('hostelAddress: $hostelAddress, ')
+          ..write('hostelContact: $hostelContact, ')
           ..write('defaultRent: $defaultRent, ')
           ..write('defaultFoodFee: $defaultFoodFee, ')
+          ..write('defaultSecurityDeposit: $defaultSecurityDeposit, ')
+          ..write('defaultBedsPerRoom: $defaultBedsPerRoom, ')
           ..write('receiptPrefix: $receiptPrefix, ')
           ..write('currencySymbol: $currencySymbol, ')
           ..write('systemVersion: $systemVersion, ')
@@ -9488,6 +10140,11 @@ typedef $$StudentsTableCreateCompanionBuilder =
       Value<String?> contact,
       Value<String?> guardianContact,
       Value<String?> address,
+      Value<String?> presentAddress,
+      Value<String?> institution,
+      Value<String?> nationality,
+      Value<String?> educationType,
+      Value<String?> semester,
       Value<String?> roomNo,
       Value<String?> bedNo,
       Value<DateTime?> joiningDate,
@@ -9511,6 +10168,11 @@ typedef $$StudentsTableUpdateCompanionBuilder =
       Value<String?> contact,
       Value<String?> guardianContact,
       Value<String?> address,
+      Value<String?> presentAddress,
+      Value<String?> institution,
+      Value<String?> nationality,
+      Value<String?> educationType,
+      Value<String?> semester,
       Value<String?> roomNo,
       Value<String?> bedNo,
       Value<DateTime?> joiningDate,
@@ -9571,6 +10233,31 @@ class $$StudentsTableFilterComposer
 
   ColumnFilters<String> get address => $composableBuilder(
     column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get presentAddress => $composableBuilder(
+    column: $table.presentAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get institution => $composableBuilder(
+    column: $table.institution,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nationality => $composableBuilder(
+    column: $table.nationality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get educationType => $composableBuilder(
+    column: $table.educationType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get semester => $composableBuilder(
+    column: $table.semester,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9686,6 +10373,31 @@ class $$StudentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get presentAddress => $composableBuilder(
+    column: $table.presentAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get institution => $composableBuilder(
+    column: $table.institution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nationality => $composableBuilder(
+    column: $table.nationality,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get educationType => $composableBuilder(
+    column: $table.educationType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get semester => $composableBuilder(
+    column: $table.semester,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get roomNo => $composableBuilder(
     column: $table.roomNo,
     builder: (column) => ColumnOrderings(column),
@@ -9784,6 +10496,29 @@ class $$StudentsTableAnnotationComposer
   GeneratedColumn<String> get address =>
       $composableBuilder(column: $table.address, builder: (column) => column);
 
+  GeneratedColumn<String> get presentAddress => $composableBuilder(
+    column: $table.presentAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get institution => $composableBuilder(
+    column: $table.institution,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nationality => $composableBuilder(
+    column: $table.nationality,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get educationType => $composableBuilder(
+    column: $table.educationType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get semester =>
+      $composableBuilder(column: $table.semester, builder: (column) => column);
+
   GeneratedColumn<String> get roomNo =>
       $composableBuilder(column: $table.roomNo, builder: (column) => column);
 
@@ -9868,6 +10603,11 @@ class $$StudentsTableTableManager
                 Value<String?> contact = const Value.absent(),
                 Value<String?> guardianContact = const Value.absent(),
                 Value<String?> address = const Value.absent(),
+                Value<String?> presentAddress = const Value.absent(),
+                Value<String?> institution = const Value.absent(),
+                Value<String?> nationality = const Value.absent(),
+                Value<String?> educationType = const Value.absent(),
+                Value<String?> semester = const Value.absent(),
                 Value<String?> roomNo = const Value.absent(),
                 Value<String?> bedNo = const Value.absent(),
                 Value<DateTime?> joiningDate = const Value.absent(),
@@ -9890,6 +10630,11 @@ class $$StudentsTableTableManager
                 contact: contact,
                 guardianContact: guardianContact,
                 address: address,
+                presentAddress: presentAddress,
+                institution: institution,
+                nationality: nationality,
+                educationType: educationType,
+                semester: semester,
                 roomNo: roomNo,
                 bedNo: bedNo,
                 joiningDate: joiningDate,
@@ -9913,6 +10658,11 @@ class $$StudentsTableTableManager
                 Value<String?> contact = const Value.absent(),
                 Value<String?> guardianContact = const Value.absent(),
                 Value<String?> address = const Value.absent(),
+                Value<String?> presentAddress = const Value.absent(),
+                Value<String?> institution = const Value.absent(),
+                Value<String?> nationality = const Value.absent(),
+                Value<String?> educationType = const Value.absent(),
+                Value<String?> semester = const Value.absent(),
                 Value<String?> roomNo = const Value.absent(),
                 Value<String?> bedNo = const Value.absent(),
                 Value<DateTime?> joiningDate = const Value.absent(),
@@ -9935,6 +10685,11 @@ class $$StudentsTableTableManager
                 contact: contact,
                 guardianContact: guardianContact,
                 address: address,
+                presentAddress: presentAddress,
+                institution: institution,
+                nationality: nationality,
+                educationType: educationType,
+                semester: semester,
                 roomNo: roomNo,
                 bedNo: bedNo,
                 joiningDate: joiningDate,
@@ -10217,6 +10972,8 @@ typedef $$MonthlyBillsTableCreateCompanionBuilder =
       Value<String?> slipNo,
       Value<DateTime> billDate,
       Value<String?> remarks,
+      Value<DateTime?> promisedPayDate,
+      Value<String?> promisedNote,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -10240,6 +10997,8 @@ typedef $$MonthlyBillsTableUpdateCompanionBuilder =
       Value<String?> slipNo,
       Value<DateTime> billDate,
       Value<String?> remarks,
+      Value<DateTime?> promisedPayDate,
+      Value<String?> promisedNote,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -10341,6 +11100,16 @@ class $$MonthlyBillsTableFilterComposer
 
   ColumnFilters<String> get remarks => $composableBuilder(
     column: $table.remarks,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get promisedPayDate => $composableBuilder(
+    column: $table.promisedPayDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get promisedNote => $composableBuilder(
+    column: $table.promisedNote,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10454,6 +11223,16 @@ class $$MonthlyBillsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get promisedPayDate => $composableBuilder(
+    column: $table.promisedPayDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get promisedNote => $composableBuilder(
+    column: $table.promisedNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -10537,6 +11316,16 @@ class $$MonthlyBillsTableAnnotationComposer
   GeneratedColumn<String> get remarks =>
       $composableBuilder(column: $table.remarks, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get promisedPayDate => $composableBuilder(
+    column: $table.promisedPayDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get promisedNote => $composableBuilder(
+    column: $table.promisedNote,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -10593,6 +11382,8 @@ class $$MonthlyBillsTableTableManager
                 Value<String?> slipNo = const Value.absent(),
                 Value<DateTime> billDate = const Value.absent(),
                 Value<String?> remarks = const Value.absent(),
+                Value<DateTime?> promisedPayDate = const Value.absent(),
+                Value<String?> promisedNote = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => MonthlyBillsCompanion(
@@ -10614,6 +11405,8 @@ class $$MonthlyBillsTableTableManager
                 slipNo: slipNo,
                 billDate: billDate,
                 remarks: remarks,
+                promisedPayDate: promisedPayDate,
+                promisedNote: promisedNote,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -10637,6 +11430,8 @@ class $$MonthlyBillsTableTableManager
                 Value<String?> slipNo = const Value.absent(),
                 Value<DateTime> billDate = const Value.absent(),
                 Value<String?> remarks = const Value.absent(),
+                Value<DateTime?> promisedPayDate = const Value.absent(),
+                Value<String?> promisedNote = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => MonthlyBillsCompanion.insert(
@@ -10658,6 +11453,8 @@ class $$MonthlyBillsTableTableManager
                 slipNo: slipNo,
                 billDate: billDate,
                 remarks: remarks,
+                promisedPayDate: promisedPayDate,
+                promisedNote: promisedNote,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -10698,6 +11495,7 @@ typedef $$PaymentsTableCreateCompanionBuilder =
       Value<PaymentMethod> paymentMethod,
       Value<String?> receivedBy,
       required String receiptNo,
+      Value<String?> sNo,
       Value<String?> remarks,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -10714,6 +11512,7 @@ typedef $$PaymentsTableUpdateCompanionBuilder =
       Value<PaymentMethod> paymentMethod,
       Value<String?> receivedBy,
       Value<String> receiptNo,
+      Value<String?> sNo,
       Value<String?> remarks,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -10776,6 +11575,11 @@ class $$PaymentsTableFilterComposer
 
   ColumnFilters<String> get receiptNo => $composableBuilder(
     column: $table.receiptNo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sNo => $composableBuilder(
+    column: $table.sNo,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10854,6 +11658,11 @@ class $$PaymentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sNo => $composableBuilder(
+    column: $table.sNo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get remarks => $composableBuilder(
     column: $table.remarks,
     builder: (column) => ColumnOrderings(column),
@@ -10918,6 +11727,9 @@ class $$PaymentsTableAnnotationComposer
   GeneratedColumn<String> get receiptNo =>
       $composableBuilder(column: $table.receiptNo, builder: (column) => column);
 
+  GeneratedColumn<String> get sNo =>
+      $composableBuilder(column: $table.sNo, builder: (column) => column);
+
   GeneratedColumn<String> get remarks =>
       $composableBuilder(column: $table.remarks, builder: (column) => column);
 
@@ -10966,6 +11778,7 @@ class $$PaymentsTableTableManager
                 Value<PaymentMethod> paymentMethod = const Value.absent(),
                 Value<String?> receivedBy = const Value.absent(),
                 Value<String> receiptNo = const Value.absent(),
+                Value<String?> sNo = const Value.absent(),
                 Value<String?> remarks = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -10980,6 +11793,7 @@ class $$PaymentsTableTableManager
                 paymentMethod: paymentMethod,
                 receivedBy: receivedBy,
                 receiptNo: receiptNo,
+                sNo: sNo,
                 remarks: remarks,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -10996,6 +11810,7 @@ class $$PaymentsTableTableManager
                 Value<PaymentMethod> paymentMethod = const Value.absent(),
                 Value<String?> receivedBy = const Value.absent(),
                 required String receiptNo,
+                Value<String?> sNo = const Value.absent(),
                 Value<String?> remarks = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -11010,6 +11825,7 @@ class $$PaymentsTableTableManager
                 paymentMethod: paymentMethod,
                 receivedBy: receivedBy,
                 receiptNo: receiptNo,
+                sNo: sNo,
                 remarks: remarks,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -13399,8 +14215,12 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
     AppSettingsCompanion Function({
       Value<int> id,
       required String hostelName,
+      Value<String?> hostelAddress,
+      Value<String?> hostelContact,
       Value<double> defaultRent,
       Value<double> defaultFoodFee,
+      Value<double> defaultSecurityDeposit,
+      Value<int> defaultBedsPerRoom,
       Value<String> receiptPrefix,
       Value<String> currencySymbol,
       Value<String> systemVersion,
@@ -13414,8 +14234,12 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
       Value<int> id,
       Value<String> hostelName,
+      Value<String?> hostelAddress,
+      Value<String?> hostelContact,
       Value<double> defaultRent,
       Value<double> defaultFoodFee,
+      Value<double> defaultSecurityDeposit,
+      Value<int> defaultBedsPerRoom,
       Value<String> receiptPrefix,
       Value<String> currencySymbol,
       Value<String> systemVersion,
@@ -13445,6 +14269,16 @@ class $$AppSettingsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get hostelAddress => $composableBuilder(
+    column: $table.hostelAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hostelContact => $composableBuilder(
+    column: $table.hostelContact,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<double> get defaultRent => $composableBuilder(
     column: $table.defaultRent,
     builder: (column) => ColumnFilters(column),
@@ -13452,6 +14286,16 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<double> get defaultFoodFee => $composableBuilder(
     column: $table.defaultFoodFee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get defaultSecurityDeposit => $composableBuilder(
+    column: $table.defaultSecurityDeposit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defaultBedsPerRoom => $composableBuilder(
+    column: $table.defaultBedsPerRoom,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13515,6 +14359,16 @@ class $$AppSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get hostelAddress => $composableBuilder(
+    column: $table.hostelAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hostelContact => $composableBuilder(
+    column: $table.hostelContact,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get defaultRent => $composableBuilder(
     column: $table.defaultRent,
     builder: (column) => ColumnOrderings(column),
@@ -13522,6 +14376,16 @@ class $$AppSettingsTableOrderingComposer
 
   ColumnOrderings<double> get defaultFoodFee => $composableBuilder(
     column: $table.defaultFoodFee,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get defaultSecurityDeposit => $composableBuilder(
+    column: $table.defaultSecurityDeposit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get defaultBedsPerRoom => $composableBuilder(
+    column: $table.defaultBedsPerRoom,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -13583,6 +14447,16 @@ class $$AppSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get hostelAddress => $composableBuilder(
+    column: $table.hostelAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get hostelContact => $composableBuilder(
+    column: $table.hostelContact,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<double> get defaultRent => $composableBuilder(
     column: $table.defaultRent,
     builder: (column) => column,
@@ -13590,6 +14464,16 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<double> get defaultFoodFee => $composableBuilder(
     column: $table.defaultFoodFee,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get defaultSecurityDeposit => $composableBuilder(
+    column: $table.defaultSecurityDeposit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defaultBedsPerRoom => $composableBuilder(
+    column: $table.defaultBedsPerRoom,
     builder: (column) => column,
   );
 
@@ -13663,8 +14547,12 @@ class $$AppSettingsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> hostelName = const Value.absent(),
+                Value<String?> hostelAddress = const Value.absent(),
+                Value<String?> hostelContact = const Value.absent(),
                 Value<double> defaultRent = const Value.absent(),
                 Value<double> defaultFoodFee = const Value.absent(),
+                Value<double> defaultSecurityDeposit = const Value.absent(),
+                Value<int> defaultBedsPerRoom = const Value.absent(),
                 Value<String> receiptPrefix = const Value.absent(),
                 Value<String> currencySymbol = const Value.absent(),
                 Value<String> systemVersion = const Value.absent(),
@@ -13676,8 +14564,12 @@ class $$AppSettingsTableTableManager
               }) => AppSettingsCompanion(
                 id: id,
                 hostelName: hostelName,
+                hostelAddress: hostelAddress,
+                hostelContact: hostelContact,
                 defaultRent: defaultRent,
                 defaultFoodFee: defaultFoodFee,
+                defaultSecurityDeposit: defaultSecurityDeposit,
+                defaultBedsPerRoom: defaultBedsPerRoom,
                 receiptPrefix: receiptPrefix,
                 currencySymbol: currencySymbol,
                 systemVersion: systemVersion,
@@ -13691,8 +14583,12 @@ class $$AppSettingsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String hostelName,
+                Value<String?> hostelAddress = const Value.absent(),
+                Value<String?> hostelContact = const Value.absent(),
                 Value<double> defaultRent = const Value.absent(),
                 Value<double> defaultFoodFee = const Value.absent(),
+                Value<double> defaultSecurityDeposit = const Value.absent(),
+                Value<int> defaultBedsPerRoom = const Value.absent(),
                 Value<String> receiptPrefix = const Value.absent(),
                 Value<String> currencySymbol = const Value.absent(),
                 Value<String> systemVersion = const Value.absent(),
@@ -13704,8 +14600,12 @@ class $$AppSettingsTableTableManager
               }) => AppSettingsCompanion.insert(
                 id: id,
                 hostelName: hostelName,
+                hostelAddress: hostelAddress,
+                hostelContact: hostelContact,
                 defaultRent: defaultRent,
                 defaultFoodFee: defaultFoodFee,
+                defaultSecurityDeposit: defaultSecurityDeposit,
+                defaultBedsPerRoom: defaultBedsPerRoom,
                 receiptPrefix: receiptPrefix,
                 currencySymbol: currencySymbol,
                 systemVersion: systemVersion,

@@ -66,7 +66,7 @@ class AppDataTable extends StatelessWidget {
                       child: Text(c.label, style: theme.typography.bodyStrong),
                     ),
                   ),
-                if (rowActions != null) const SizedBox(width: 128),
+                if (rowActions != null) const SizedBox(width: 200),
               ],
             ),
           ),
@@ -96,7 +96,7 @@ class AppDataTable extends StatelessWidget {
                         ),
                       if (rowActions != null)
                         SizedBox(
-                          width: 128,
+                          width: 200,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: rowActions!(index),
@@ -108,7 +108,16 @@ class AppDataTable extends StatelessWidget {
                 if (onRowTap == null) return row;
                 return fluent.HoverButton(
                   onPressed: () => onRowTap!(index),
-                  builder: (context, states) => row,
+                  cursor: SystemMouseCursors.click,
+                  builder: (context, states) => DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: states.isHovered
+                          ? AppColors.neutral.withValues(alpha: 0.08)
+                          : const Color(0x00000000),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: row,
+                  ),
                 );
               },
             ),
@@ -121,10 +130,17 @@ class AppDataTable extends StatelessWidget {
 
 /// Convenience text cell that truncates cleanly.
 class AppCell extends StatelessWidget {
-  const AppCell(this.text, {super.key, this.muted = false, this.bold = false});
+  const AppCell(
+    this.text, {
+    super.key,
+    this.muted = false,
+    this.bold = false,
+    this.color,
+  });
   final String text;
   final bool muted;
   final bool bold;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +150,7 @@ class AppCell extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: (bold ? typography.bodyStrong : typography.body)?.copyWith(
-        color: muted ? AppColors.neutral : null,
+        color: color ?? (muted ? AppColors.neutral : null),
       ),
     );
   }

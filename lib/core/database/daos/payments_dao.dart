@@ -60,8 +60,19 @@ class PaymentsDao extends DatabaseAccessor<AppDatabase>
     return (await query.getSingle()).read(sum) ?? 0;
   }
 
-  /// Count of receipts already issued for a given prefix+month token, used to
-  /// build the next sequence number.
+  Future<List<Payment>> getAll() => select(payments).get();
+
+  /// Receipts whose number starts with [prefix], e.g. `FR2-SEP2026-`.
+  Future<List<Payment>> withReceiptPrefix(String prefix) =>
+      (select(payments)..where((t) => t.receiptNo.like('$prefix%'))).get();
+
+  Future<List<Payment>> withSNo(String sNo) {
+    final trimmed = sNo.trim();
+    if (trimmed.isEmpty) return Future.value(const []);
+    return (select(payments)..where((t) => t.sNo.equals(trimmed))).get();
+  }
+
+  /// Count of receipts already issued for a given prefix+month token.
   Future<int> countByReceiptPrefix(String prefix) async {
     final count = payments.id.count();
     final query = selectOnly(payments)
@@ -72,6 +83,17 @@ class PaymentsDao extends DatabaseAccessor<AppDatabase>
 
   Future<int> createPayment(PaymentsCompanion entry) =>
       into(payments).insert(entry);
+
+  /// Copies the current student name onto every payment for [studentId].
+  Future<int> updateNameSnapshots(String studentId, String name) {
+    return (update(payments)..where((t) => t.studentId.equals(studentId)))
+        .write(
+      PaymentsCompanion(
+        studentNameSnapshot: Value(name),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
 
   Future<int> deletePayment(int id) =>
       (delete(payments)..where((t) => t.id.equals(id))).go();

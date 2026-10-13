@@ -6,8 +6,14 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/database_providers.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_confirm_dialog.dart';
 import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_info_bar.dart';
 import '../../../core/widgets/app_status_badge.dart';
+import '../../billing/presentation/billing_providers.dart';
+import '../../students/presentation/shift_room_dialog.dart';
+import '../../students/presentation/student_form_dialog.dart';
+import '../../students/presentation/student_profile_dialog.dart';
 import '../domain/room_occupancy.dart';
 
 /// Read-only detail view for a single room: assigned students, related
@@ -21,6 +27,22 @@ Future<void> showRoomDetailDialog(
     context: context,
     builder: (_) => _RoomDetailDialog(occupancy: occupancy),
   );
+}
+
+/// Looks up a room by number and opens [showRoomDetailDialog].
+Future<void> showRoomDetailByRoomNo(
+  BuildContext context,
+  WidgetRef ref,
+  String roomNo,
+) async {
+  final occupancy =
+      await ref.read(roomRepositoryProvider).occupancyForRoomNo(roomNo);
+  if (!context.mounted) return;
+  if (occupancy == null) {
+    AppInfo.error(context, 'Room $roomNo was not found.');
+    return;
+  }
+  await showRoomDetailDialog(context, ref, occupancy);
 }
 
 class _RoomDetail {
@@ -54,10 +76,69 @@ class _RoomDetailDialogState extends ConsumerState<_RoomDetailDialog> {
     return _RoomDetail(complaints, inventory);
   }
 
+  Future<void> _unassign(Student student) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Remove from room',
+      message:
+          'Remove ${student.name} from room ${widget.occupancy.room.roomNo}? '
+          'The student stays in the list, without a room.',
+      confirmLabel: 'Remove room',
+      destructive: true,
+    );
+    if (!ok) return;
+    try {
+      await ref.read(studentRepositoryProvider).clearRoomAssignment(student);
+      if (!mounted) return;
+      AppInfo.success(context, '${student.name} removed from the room.');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) AppInfo.error(context, '$e');
+    }
+  }
+
+  Future<void> _cancelSet(Student student) async {
+    final roomNo = widget.occupancy.room.roomNo;
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Cancel set',
+      message:
+          'Cancel ${student.name}\'s set in $roomNo? They leave this room and move to Set Cancel.',
+      confirmLabel: 'Cancel set',
+      destructive: true,
+    );
+    if (!ok) return;
+    try {
+      await ref.read(studentRepositoryProvider).cancelSet(student);
+      if (!mounted) return;
+      AppInfo.success(context, '${student.name} moved to Set Cancel.');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) AppInfo.error(context, '$e');
+    }
+  }
+
+  Future<void> _shiftRoom(Student student) async {
+    final shifted = await showShiftRoomDialog(context, ref, student);
+    if (shifted && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _addStudent({String? bedNo}) async {
+    final beds = widget.occupancy.emptyBedNos;
+    await showStudentFormDialog(
+      context,
+      ref,
+      roomNo: widget.occupancy.room.roomNo,
+      bedNo: bedNo ?? (beds.isEmpty ? null : beds.first),
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final o = widget.occupancy;
     final theme = fluent.FluentTheme.of(context);
+    final feeByStudent = watchMonthFees(ref).statusByStudent;
 
     return fluent.ContentDialog(
       constraints: const BoxConstraints(maxWidth: 680, maxHeight: 760),
@@ -98,8 +179,54 @@ class _RoomDetailDialogState extends ConsumerState<_RoomDetailDialog> {
                   leading: const Icon(fluent.FluentIcons.contact),
                   title: Text(s.name),
                   subtitle: Text('${s.studentId} · Bed ${s.bedNo ?? '-'}'),
-                  trailing: AppStatusBadge.student(s.status),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppStatusBadge.monthFee(
+                        feeByStudent[s.studentId],
+                        compact: true,
+                      ),
+                      const SizedBox(width: 6),
+                      AppStatusBadge.student(s.status),
+                      fluent.Tooltip(
+                        message: 'Shift room',
+                        child: fluent.IconButton(
+                          icon: const Icon(fluent.FluentIcons.navigate_forward, size: 14),
+                          onPressed: () => _shiftRoom(s),
+                        ),
+                      ),
+                      fluent.Tooltip(
+                        message: 'Cancel set',
+                        child: fluent.IconButton(
+                          icon: const Icon(
+                              fluent.FluentIcons.circle_stop, size: 14),
+                          onPressed: () => _cancelSet(s),
+                        ),
+                      ),
+                      fluent.Tooltip(
+                        message: 'Remove room',
+                        child: fluent.IconButton(
+                          icon: const Icon(fluent.FluentIcons.clear, size: 14),
+                          onPressed: () => _unassign(s),
+                        ),
+                      ),
+                    ],
+                  ),
+                  onPressed: () => showStudentProfileDialog(context, ref, s),
                 ),
+            if (o.emptyBedNos.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              for (final bed in o.emptyBedNos)
+                fluent.ListTile(
+                  leading: const Icon(fluent.FluentIcons.add_friend),
+                  title: Text('Bed $bed'),
+                  subtitle: const Text('Empty'),
+                  trailing: fluent.Button(
+                    onPressed: () => _addStudent(bedNo: bed),
+                    child: const Text('Add student'),
+                  ),
+                ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             FutureBuilder<_RoomDetail>(
               future: _future,
@@ -152,9 +279,13 @@ class _RoomDetailDialogState extends ConsumerState<_RoomDetailDialog> {
         ),
       ),
       actions: [
-        fluent.FilledButton(
+        fluent.Button(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Close'),
+        ),
+        fluent.FilledButton(
+          onPressed: () => _addStudent(),
+          child: const Text('Add student'),
         ),
       ],
     );

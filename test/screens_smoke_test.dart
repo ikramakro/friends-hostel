@@ -11,36 +11,18 @@ import 'package:friends3_hms/app/theme/app_theme.dart';
 import 'package:friends3_hms/core/database/app_database.dart';
 import 'package:friends3_hms/core/providers/database_providers.dart';
 import 'package:friends3_hms/core/services/seed_service.dart';
-import 'package:friends3_hms/features/audit_logs/presentation/audit_logs_screen.dart';
 import 'package:friends3_hms/features/auth/presentation/login_screen.dart';
-import 'package:friends3_hms/features/backup/presentation/backup_screen.dart';
 import 'package:friends3_hms/features/billing/presentation/billing_screen.dart';
-import 'package:friends3_hms/features/complaints/presentation/complaints_screen.dart';
 import 'package:friends3_hms/features/dashboard/presentation/dashboard_screen.dart';
-import 'package:friends3_hms/features/expenses/presentation/expenses_screen.dart';
-import 'package:friends3_hms/features/help/presentation/help_screen.dart';
-import 'package:friends3_hms/features/inventory/presentation/inventory_screen.dart';
-import 'package:friends3_hms/features/leave/presentation/leave_screen.dart';
 import 'package:friends3_hms/features/payments/presentation/payments_screen.dart';
-import 'package:friends3_hms/features/receipts/presentation/receipts_screen.dart';
 import 'package:friends3_hms/features/reports/presentation/reports_screen.dart';
 import 'package:friends3_hms/features/rooms/presentation/rooms_screen.dart';
 import 'package:friends3_hms/features/settings/presentation/settings_screen.dart';
-import 'package:friends3_hms/features/staff/presentation/staff_screen.dart';
 import 'package:friends3_hms/features/students/presentation/students_screen.dart';
-import 'package:friends3_hms/features/visitors/presentation/visitors_screen.dart';
 
-/// Mounts every screen against a real in-memory seeded database and asserts no
-/// exception is thrown while building/laying it out. This deterministically
-/// exercises the same code paths the running desktop app hits when navigating.
-///
-/// We only assert on the synchronously-rendered page titles + "no exception":
-/// data-dependent content (KPIs, lists) resolves asynchronously and Fluent runs
-/// continuous animations, so pumpAndSettle / timing-based content asserts are
-/// unreliable. Data correctness is covered by dashboard_repo_test.dart.
+/// Mounts each visible module against a real in-memory seeded database and
+/// asserts no exception is thrown while building/laying it out.
 void main() {
-  // A fresh AppDatabase is created per test; silence drift's (harmless here)
-  // "multiple databases" debug warning.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   late AppDatabase db;
@@ -52,12 +34,10 @@ void main() {
       overrides: [databaseProvider.overrideWithValue(db)],
     );
     await SeedService(db).seedIfEmpty();
+    await SeedService(db).seedHostelLedgerIfEmpty();
   });
 
   tearDown(() {
-    // Intentionally not awaiting db.close(): closing an in-memory executor with
-    // active drift stream subscriptions can hang the test isolate. Disposing the
-    // container cancels the subscriptions; the db is discarded with the isolate.
     container.dispose();
   });
 
@@ -97,14 +77,39 @@ void main() {
     return tester.takeException();
   }
 
-  testWidgets('Dashboard builds without throwing', (tester) async {
+  testWidgets('Home screen builds without throwing', (tester) async {
     expect(await pumpScreen(tester, const DashboardScreen()), isNull);
-    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
-  testWidgets('Dashboard builds without throwing (dark mode)', (tester) async {
-    expect(await pumpScreen(tester, const DashboardScreen(), dark: true), isNull);
-    expect(find.text('Dashboard'), findsOneWidget);
+  testWidgets('Home fee-status cards show paid, partial, and unpaid',
+      (tester) async {
+    expect(await pumpScreen(tester, const DashboardScreen()), isNull);
+    expect(find.text('Paid'), findsWidgets);
+    expect(find.text('Partial paid'), findsOneWidget);
+    expect(find.text('Unpaid'), findsWidgets);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('Home empty-beds card opens a room list', (tester) async {
+    expect(await pumpScreen(tester, const DashboardScreen()), isNull);
+    await tester.tap(find.text('Empty beds').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Close'), findsOneWidget);
+    expect(find.textContaining('empty bed'), findsWidgets);
+    expect(find.text('All rooms'), findsWidgets);
+    expect(find.text('All sections'), findsWidgets);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('Rooms screen builds without throwing', (tester) async {
+    expect(await pumpScreen(tester, const RoomsScreen()), isNull);
+    expect(find.text('Rooms'), findsWidgets);
+    expect(find.text('Add'), findsWidgets);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('Rooms screen builds without throwing (dark mode)',
+      (tester) async {
+    expect(await pumpScreen(tester, const RoomsScreen(), dark: true), isNull);
+    expect(find.text('Rooms'), findsWidgets);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
   testWidgets('Students screen builds without throwing', (tester) async {
@@ -112,59 +117,14 @@ void main() {
     expect(find.text('Students'), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
-  testWidgets('Rooms screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const RoomsScreen()), isNull);
-    expect(find.text('Rooms & Beds'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Billing screen builds without throwing', (tester) async {
+  testWidgets('Fee screen builds without throwing', (tester) async {
     expect(await pumpScreen(tester, const BillingScreen()), isNull);
-    expect(find.text('Monthly Billing'), findsOneWidget);
+    expect(find.text('Fee'), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
-  testWidgets('Payments screen builds without throwing', (tester) async {
+  testWidgets('Revenue screen builds without throwing', (tester) async {
     expect(await pumpScreen(tester, const PaymentsScreen()), isNull);
-    expect(find.text('Payments'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Receipts screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const ReceiptsScreen()), isNull);
-    expect(find.text('Receipts'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Expenses screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const ExpensesScreen()), isNull);
-    expect(find.text('Expenses'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Complaints screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const ComplaintsScreen()), isNull);
-    expect(find.text('Complaints & Maintenance'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Inventory screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const InventoryScreen()), isNull);
-    expect(find.text('Inventory & Assets'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Staff screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const StaffScreen()), isNull);
-    expect(find.text('Staff & Users'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Settings screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const SettingsScreen()), isNull);
-    expect(find.text('Settings'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Backup screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const BackupScreen()), isNull);
-    expect(find.text('Backup & Restore'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Audit Logs screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const AuditLogsScreen()), isNull);
-    expect(find.text('Audit Logs'), findsOneWidget);
+    expect(find.text('Revenue'), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
   testWidgets('Reports screen builds without throwing', (tester) async {
@@ -172,19 +132,10 @@ void main() {
     expect(find.text('Reports'), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
-  testWidgets('Help screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const HelpScreen()), isNull);
-    expect(find.text('Help'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Visitors screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const VisitorsScreen()), isNull);
-    expect(find.text('Visitor Log'), findsOneWidget);
-  }, timeout: const Timeout(Duration(seconds: 30)));
-
-  testWidgets('Leave screen builds without throwing', (tester) async {
-    expect(await pumpScreen(tester, const LeaveScreen()), isNull);
-    expect(find.text('Leave & Exit Log'), findsOneWidget);
+  testWidgets('Config screen builds without throwing', (tester) async {
+    expect(await pumpScreen(tester, const SettingsScreen()), isNull);
+    expect(find.text('Hostel Configuration'), findsOneWidget);
+    expect(find.text('Bulk upload'), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 30)));
 
   testWidgets('Login screen builds without throwing', (tester) async {

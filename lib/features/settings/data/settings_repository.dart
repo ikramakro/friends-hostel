@@ -17,8 +17,12 @@ class SettingsRepository {
 
   Future<void> update({
     required String hostelName,
+    String? hostelAddress,
+    String? hostelContact,
     required double defaultRent,
     required double defaultFoodFee,
+    required double defaultSecurityDeposit,
+    required int defaultBedsPerRoom,
     required String receiptPrefix,
     required String currencySymbol,
     required bool backupReminderEnabled,
@@ -29,8 +33,13 @@ class SettingsRepository {
     if (receiptPrefix.trim().isEmpty) {
       throw const ValidationException('Receipt prefix is required.');
     }
-    if (defaultRent < 0 || defaultFoodFee < 0) {
+    if (defaultRent < 0 ||
+        defaultFoodFee < 0 ||
+        defaultSecurityDeposit < 0) {
       throw const ValidationException('Default fees cannot be negative.');
+    }
+    if (defaultBedsPerRoom <= 0) {
+      throw const ValidationException('Beds per room must be at least 1.');
     }
     final current = await _db.settingsDao.getSettings();
     if (current == null) return;
@@ -38,8 +47,16 @@ class SettingsRepository {
       current.id,
       AppSettingsCompanion(
         hostelName: Value(hostelName.trim()),
+        hostelAddress: Value(hostelAddress?.trim().isEmpty == true
+            ? null
+            : hostelAddress?.trim()),
+        hostelContact: Value(hostelContact?.trim().isEmpty == true
+            ? null
+            : hostelContact?.trim()),
         defaultRent: Value(defaultRent),
         defaultFoodFee: Value(defaultFoodFee),
+        defaultSecurityDeposit: Value(defaultSecurityDeposit),
+        defaultBedsPerRoom: Value(defaultBedsPerRoom),
         receiptPrefix: Value(receiptPrefix.trim()),
         currencySymbol: Value(currencySymbol.trim()),
         backupReminderEnabled: Value(backupReminderEnabled),

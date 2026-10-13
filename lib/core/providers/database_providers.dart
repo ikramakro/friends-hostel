@@ -19,6 +19,7 @@ import '../../features/students/data/student_repository.dart';
 import '../../features/visitors/data/visitor_repository.dart';
 import '../database/app_database.dart';
 import '../services/backup_service.dart';
+import '../services/bulk_import_service.dart';
 import '../services/seed_service.dart';
 
 /// Root database instance. Kept alive for the whole app lifetime.
@@ -71,6 +72,9 @@ final receiptServiceProvider = Provider<ReceiptService>(
 );
 final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(ref.watch(databaseProvider)),
+);
+final bulkImportServiceProvider = Provider<BulkImportService>(
+  (ref) => BulkImportService(ref.watch(databaseProvider)),
 );
 final reportExporterProvider =
     Provider<ReportExporter>((ref) => const ReportExporter());

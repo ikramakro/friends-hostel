@@ -4,7 +4,8 @@ import 'package:flutter/widgets.dart';
 import '../../../../app/theme/app_colors.dart';
 
 /// Compact KPI tile for the dashboard grid. Shows a value, label, icon and an
-/// optional accent color / warning indicator.
+/// optional accent color / warning indicator. When [onTap] is set the card
+/// opens a details view.
 class KpiCard extends StatelessWidget {
   const KpiCard({
     super.key,
@@ -13,6 +14,7 @@ class KpiCard extends StatelessWidget {
     required this.icon,
     this.color = AppColors.brand,
     this.warning = false,
+    this.onTap,
   });
 
   final String label;
@@ -20,12 +22,13 @@ class KpiCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final bool warning;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = fluent.FluentTheme.of(context);
     final accent = warning ? AppColors.danger : color;
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: theme.cardColor,
@@ -73,8 +76,30 @@ class KpiCard extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null)
+            Icon(
+              fluent.FluentIcons.chevron_right,
+              size: 12,
+              color: AppColors.neutral,
+            ),
         ],
       ),
+    );
+    if (onTap == null) return card;
+    return fluent.HoverButton(
+      onPressed: onTap,
+      cursor: SystemMouseCursors.click,
+      builder: (context, states) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
+            color: states.isHovered
+                ? accent.withValues(alpha: 0.06)
+                : const Color(0x00000000),
+          ),
+          child: card,
+        );
+      },
     );
   }
 }

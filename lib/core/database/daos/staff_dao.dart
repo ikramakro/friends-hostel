@@ -16,9 +16,21 @@ class StaffDao extends DatabaseAccessor<AppDatabase> with _$StaffDaoMixin {
 
   Future<List<StaffUser>> getAll() => select(staffUsers).get();
 
+  Future<StaffUser?> findById(int id) =>
+      (select(staffUsers)..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Future<StaffUser?> findByUsername(String username) =>
       (select(staffUsers)..where((t) => t.username.equals(username)))
           .getSingleOrNull();
+
+  Future<StaffUser?> findByEmail(String email) {
+    final trimmed = email.trim();
+    if (trimmed.isEmpty) return Future<StaffUser?>.value(null);
+    return (select(staffUsers)
+          ..where((t) => t.email.equals(trimmed))
+          ..limit(1))
+        .getSingleOrNull();
+  }
 
   Future<bool> usernameExists(String username, {int? excludeId}) async {
     final query = select(staffUsers)

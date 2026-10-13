@@ -12,11 +12,13 @@ class AppStatusBadge extends StatelessWidget {
     required this.label,
     required this.color,
     this.icon,
+    this.compact = false,
   });
 
   final String label;
   final Color color;
   final IconData? icon;
+  final bool compact;
 
   factory AppStatusBadge.student(StudentStatus status) => AppStatusBadge(
         label: status.label,
@@ -24,17 +26,32 @@ class AppStatusBadge extends StatelessWidget {
           StudentStatus.active => AppColors.success,
           StudentStatus.left => AppColors.neutral,
           StudentStatus.pending => AppColors.warning,
+          StudentStatus.setCancelled => AppColors.danger,
         },
       );
 
-  factory AppStatusBadge.payment(PaymentStatus status) => AppStatusBadge(
+  factory AppStatusBadge.payment(PaymentStatus status, {bool compact = false}) =>
+      AppStatusBadge(
         label: status.label,
+        compact: compact,
         color: switch (status) {
           PaymentStatus.paid => AppColors.success,
           PaymentStatus.partial => AppColors.warning,
           PaymentStatus.unpaid => AppColors.danger,
         },
       );
+
+  /// Selected-month fee status. [status] is null when no bill exists yet.
+  factory AppStatusBadge.monthFee(PaymentStatus? status, {bool compact = false}) {
+    if (status == null) {
+      return AppStatusBadge(
+        label: 'No bill',
+        color: AppColors.neutral,
+        compact: compact,
+      );
+    }
+    return AppStatusBadge.payment(status, compact: compact);
+  }
 
   factory AppStatusBadge.room(RoomStatus status) => AppStatusBadge(
         label: status.label,
@@ -78,7 +95,9 @@ class AppStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 7, vertical: 2)
+          : const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
@@ -96,6 +115,7 @@ class AppStatusBadge extends StatelessWidget {
             style: fluent.FluentTheme.of(context).typography.caption?.copyWith(
                   color: color,
                   fontWeight: FontWeight.w600,
+                  fontSize: compact ? 11 : null,
                 ),
           ),
         ],

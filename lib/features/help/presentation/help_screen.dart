@@ -15,26 +15,38 @@ class HelpScreen extends StatelessWidget {
       fluent.FluentIcons.info,
       [
         'The app works fully offline using a local database.',
-        'Default admin login — username: admin, password: admin123.',
-        'Sample data is seeded on first launch so every screen is usable.',
+        'Super admin — ${AppConstants.superAdminEmail} / ${AppConstants.superAdminPassword}.',
+        'Add rooms and students from the sidebar when you are ready.',
       ],
     ),
     (
       'Typical Workflow',
       fluent.FluentIcons.bulleted_list,
       [
-        'Add rooms, then add students and assign beds.',
-        'Generate monthly bills from the Billing module.',
-        'Record payments — receipts are generated automatically.',
-        'Track expenses to see net profit on the dashboard.',
+        'Add rooms, then add students from Students or from a room card / room details. The form fills that room and the next empty bed, and creates this month\'s bill. Open a student from a room and click Edit to change name, mobile, fees, and every other field.',
+        'Generate extra student fees from the Fee module when needed.',
+        'When a student says they will pay later, open Fee or the student profile and set a Promise date. Home shows overdue and due-today follow-ups. The date clears when the bill is paid.',
+        'Record collections in Revenue — enter the S. No from the paper receipt book. Receipts print from there.',
+        'Cancel a set from the room or student profile. The student leaves the room and appears under Students → Set Cancel.',
+      ],
+    ),
+    (
+      'Google Form intake',
+      fluent.FluentIcons.questionnaire,
+      [
+        'Open Students or Config → Google Form to create the registration form.',
+        'Copy the Apps Script, run it once in script.google.com, then send students the form link.',
+        'Import responses from the linked Google Sheet (share as Viewer) or a downloaded CSV.',
+        'The same mobile number updates that student — it does not create a duplicate.',
+        'Education Type is MDCAT, FSC 1st, FSC 2nd, or University. University then asks for 1st–10th Sem.',
       ],
     ),
     (
       'Receipts & Reports',
       fluent.FluentIcons.print,
       [
-        'Open any receipt to preview, print or export as PDF.',
-        'Reports can be exported to PDF or CSV and printed.',
+        'Open a receipt and click Print to send it to the printer, or Open PDF to view it.',
+        'Filter a report, then export it as PDF, Excel, or a long image. Excel includes the full student, fee, and payment columns.',
       ],
     ),
     (

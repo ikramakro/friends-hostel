@@ -41,9 +41,12 @@ class _RoomFormDialogState extends ConsumerState<_RoomFormDialog> {
   void initState() {
     super.initState();
     final r = widget.existing;
+    final settings = ref.read(settingsStreamProvider).asData?.value;
     _roomNo = TextEditingController(text: r?.roomNo ?? '');
     _floorSection = TextEditingController(text: r?.floorSection ?? '');
-    _totalBeds = TextEditingController(text: '${r?.totalBeds ?? 2}');
+    _totalBeds = TextEditingController(
+        text:
+            '${r?.totalBeds ?? settings?.defaultBedsPerRoom ?? 4}');
     _notes = TextEditingController(text: r?.notes ?? '');
   }
 

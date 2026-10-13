@@ -7,6 +7,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/providers/database_providers.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/student_names.dart';
 import '../../../core/widgets/app_form.dart';
 import '../../../core/widgets/app_info_bar.dart';
 
@@ -76,7 +77,15 @@ class _BillExtrasDialogState extends ConsumerState<_BillExtrasDialog> {
     final b = widget.bill;
     return fluent.ContentDialog(
       constraints: const BoxConstraints(maxWidth: 460),
-      title: Text('Edit Bill · ${b.studentNameSnapshot}'),
+      title: Text(
+        'Edit Bill · ${StudentNames.resolve(
+          StudentNames.index(
+            ref.watch(studentsStreamProvider).asData?.value ?? const [],
+          ),
+          b.studentId,
+          b.studentNameSnapshot,
+        )}',
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -5,25 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_constants.dart';
 import '../core/database/app_database.dart';
 import '../core/providers/ui_providers.dart';
-import '../features/audit_logs/presentation/audit_logs_screen.dart';
 import '../features/auth/presentation/auth_controller.dart';
-import '../features/auth/presentation/firebase_auth_controller.dart';
-import '../features/backup/presentation/backup_screen.dart';
 import '../features/billing/presentation/billing_screen.dart';
-import '../features/complaints/presentation/complaints_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
-import '../features/expenses/presentation/expenses_screen.dart';
-import '../features/help/presentation/help_screen.dart';
-import '../features/inventory/presentation/inventory_screen.dart';
-import '../features/leave/presentation/leave_screen.dart';
 import '../features/payments/presentation/payments_screen.dart';
-import '../features/receipts/presentation/receipts_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
 import '../features/rooms/presentation/rooms_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
-import '../features/staff/presentation/staff_screen.dart';
 import '../features/students/presentation/students_screen.dart';
-import '../features/visitors/presentation/visitors_screen.dart';
 import 'navigation.dart';
 import 'theme/app_colors.dart';
 
@@ -41,23 +30,13 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
 
   Widget _bodyFor(AppDestination destination) {
     return switch (destination) {
-      AppDestination.dashboard => const DashboardScreen(),
-      AppDestination.students => const StudentsScreen(),
+      AppDestination.home => const DashboardScreen(),
       AppDestination.rooms => const RoomsScreen(),
-      AppDestination.billing => const BillingScreen(),
-      AppDestination.payments => const PaymentsScreen(),
-      AppDestination.expenses => const ExpensesScreen(),
-      AppDestination.receipts => const ReceiptsScreen(),
+      AppDestination.students => const StudentsScreen(),
+      AppDestination.fee => const BillingScreen(),
+      AppDestination.revenue => const PaymentsScreen(),
       AppDestination.reports => const ReportsScreen(),
-      AppDestination.complaints => const ComplaintsScreen(),
-      AppDestination.inventory => const InventoryScreen(),
-      AppDestination.visitors => const VisitorsScreen(),
-      AppDestination.leave => const LeaveScreen(),
-      AppDestination.staff => const StaffScreen(),
-      AppDestination.backup => const BackupScreen(),
-      AppDestination.settings => const SettingsScreen(),
-      AppDestination.auditLogs => const AuditLogsScreen(),
-      AppDestination.help => const HelpScreen(),
+      AppDestination.config => const SettingsScreen(),
     };
   }
 
@@ -67,8 +46,6 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     final user = ref.watch(authControllerProvider);
     final permissions = ref.watch(permissionsProvider);
 
-    // Only show destinations the signed-in role may open. Falls back to the
-    // full list defensively if permissions somehow resolve to null.
     final visible = permissions == null
         ? AppDestination.values.toList()
         : AppDestination.values.where(permissions.can).toList();
@@ -143,7 +120,6 @@ class _UserMenu extends ConsumerWidget {
           text: const Text('Sign Out'),
           onPressed: () async {
             await ref.read(authControllerProvider.notifier).logout();
-            await ref.read(firebaseAuthControllerProvider.notifier).signOut();
           },
         ),
       ],

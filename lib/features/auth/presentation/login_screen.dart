@@ -3,13 +3,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
 import 'auth_controller.dart';
-import 'firebase_auth_controller.dart';
 import 'widgets/auth_page_layout.dart';
 
-/// Step 2 — verify staff credentials against the local SQLite database after
-/// Firebase Authentication has succeeded.
+/// Local staff sign-in against the SQLite staff table.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -49,39 +48,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Future<void> _useDifferentFirebaseAccount() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await ref.read(firebaseAuthControllerProvider.notifier).signOut();
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = fluent.FluentTheme.of(context);
-    final firebaseEmail = ref.watch(firebaseAuthControllerProvider)?.email;
 
     return AuthPageLayout(
-      subtitle: 'Management System · Staff sign-in',
-      stepLabel: 'Step 2 of 2 — Local staff account',
+      subtitle: 'Management System · Sign in',
       footer: Text(
-        'Default administrator — username "admin", password "admin123".\n'
-        'Change it from the Staff module after signing in.',
+        'Super admin — username "${AppConstants.superAdminUsername}", '
+        'password "${AppConstants.superAdminPassword}".',
         textAlign: TextAlign.center,
         style: theme.typography.caption?.copyWith(color: AppColors.neutral),
       ),
       children: [
-        if (firebaseEmail != null) ...[
-          fluent.InfoBar(
-            title: const Text('Signed in with Firebase'),
-            content: Text(firebaseEmail),
-            severity: fluent.InfoBarSeverity.success,
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
         if (_error != null) ...[
           fluent.InfoBar(
             title: const Text('Sign-in failed'),
@@ -95,7 +74,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: fluent.TextBox(
             controller: _username,
             autofocus: true,
-            placeholder: 'e.g. admin',
+            placeholder: 'e.g. ${AppConstants.superAdminUsername}',
             enabled: !_busy,
             onSubmitted: (_) => FocusScope.of(context).nextFocus(),
           ),
@@ -122,11 +101,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   )
                 : const Text('Sign In'),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        fluent.Button(
-          onPressed: _busy ? null : _useDifferentFirebaseAccount,
-          child: const Text('Use a different Firebase account'),
         ),
       ],
     );

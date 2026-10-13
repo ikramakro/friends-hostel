@@ -26,6 +26,13 @@ class IdGenerator {
   /// e.g. `INV-0001`
   static String inventory(int nextNumber) => 'INV-${_seq(nextNumber)}';
 
+  /// Last numeric segment of a business id, e.g. `BILL-SEP2026-207` → 207.
+  static int? trailingSequence(String id) {
+    final dash = id.lastIndexOf('-');
+    if (dash < 0 || dash == id.length - 1) return null;
+    return int.tryParse(id.substring(dash + 1));
+  }
+
   /// Slip number printed on a bill, e.g. `SLP-JUN2026-001`.
   static String slip(DateTime month, int nextNumber) =>
       'SLP-${Formatters.receiptMonthToken(month)}-${_seq(nextNumber, pad: 3)}';

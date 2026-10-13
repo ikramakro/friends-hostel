@@ -7,8 +7,6 @@ import 'package:forui/forui.dart' as forui;
 import '../core/constants/app_constants.dart';
 import '../core/providers/ui_providers.dart';
 import '../features/auth/presentation/auth_controller.dart';
-import '../features/auth/presentation/firebase_auth_controller.dart';
-import '../features/auth/presentation/firebase_login_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import 'desktop_shell.dart';
 import 'theme/app_theme.dart';
@@ -23,17 +21,7 @@ class Friends3App extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(themeModeProvider);
     final isDark = mode == fluent.ThemeMode.dark;
-    final staffSignedIn = ref.watch(authControllerProvider) != null;
-    final firebaseSignedIn = ref.watch(firebaseAuthControllerProvider) != null;
-
-    final Widget home;
-    if (staffSignedIn) {
-      home = const DesktopShell();
-    } else if (firebaseSignedIn) {
-      home = const LoginScreen();
-    } else {
-      home = const FirebaseLoginScreen();
-    }
+    final signedIn = ref.watch(authControllerProvider) != null;
 
     return fluent.FluentApp(
       title: AppConstants.appName,
@@ -54,7 +42,7 @@ class Friends3App extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: home,
+      home: signedIn ? const DesktopShell() : const LoginScreen(),
     );
   }
 }

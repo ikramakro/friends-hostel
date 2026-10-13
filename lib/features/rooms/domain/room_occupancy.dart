@@ -28,4 +28,16 @@ class RoomOccupancy {
   }
 
   bool get isOverCapacity => status == RoomStatus.overCapacity;
+
+  /// Bed numbers that are not assigned to an active student, e.g. `['3', '4']`.
+  List<String> get emptyBedNos {
+    final taken = {
+      for (final student in assignedStudents)
+        if ((student.bedNo ?? '').trim().isNotEmpty) student.bedNo!.trim(),
+    };
+    return [
+      for (var bed = 1; bed <= totalBeds; bed++)
+        if (!taken.contains('$bed')) '$bed',
+    ];
+  }
 }

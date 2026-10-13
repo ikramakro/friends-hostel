@@ -21,6 +21,11 @@ class Students extends Table {
   TextColumn get contact => text().nullable()();
   TextColumn get guardianContact => text().nullable()();
   TextColumn get address => text().nullable()();
+  TextColumn get presentAddress => text().nullable()();
+  TextColumn get institution => text().nullable()();
+  TextColumn get nationality => text().nullable()();
+  TextColumn get educationType => text().nullable()();
+  TextColumn get semester => text().nullable()();
   TextColumn get roomNo => text().nullable()();
   TextColumn get bedNo => text().nullable()();
   DateTimeColumn get joiningDate => dateTime().nullable()();
@@ -74,6 +79,10 @@ class MonthlyBills extends Table {
   DateTimeColumn get billDate =>
       dateTime().withDefault(currentDateAndTime)();
   TextColumn get remarks => text().nullable()();
+
+  /// Date the student said they will pay the remaining amount.
+  DateTimeColumn get promisedPayDate => dateTime().nullable()();
+  TextColumn get promisedNote => text().nullable()();
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt =>
@@ -94,6 +103,9 @@ class Payments extends Table {
       textEnum<PaymentMethod>().withDefault(const Constant('cash'))();
   TextColumn get receivedBy => text().nullable()();
   TextColumn get receiptNo => text().unique()();
+
+  /// Serial from the paper receipt book (S. No).
+  TextColumn get sNo => text().nullable()();
   TextColumn get remarks => text().nullable()();
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
@@ -228,8 +240,14 @@ class AuditLogs extends Table {
 class AppSettings extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get hostelName => text()();
-  RealColumn get defaultRent => real().withDefault(const Constant(11000))();
-  RealColumn get defaultFoodFee => real().withDefault(const Constant(6000))();
+  TextColumn get hostelAddress => text().nullable()();
+  TextColumn get hostelContact => text().nullable()();
+  RealColumn get defaultRent => real().withDefault(const Constant(12000))();
+  RealColumn get defaultFoodFee => real().withDefault(const Constant(5000))();
+  RealColumn get defaultSecurityDeposit =>
+      real().withDefault(const Constant(0))();
+  IntColumn get defaultBedsPerRoom =>
+      integer().withDefault(const Constant(4))();
   TextColumn get receiptPrefix =>
       text().withDefault(const Constant('FR3'))();
   TextColumn get currencySymbol =>

@@ -13,6 +13,7 @@ class AppCard extends StatelessWidget {
     this.title,
     this.subtitle,
     this.trailing,
+    this.onHeaderTap,
     this.padding = const EdgeInsets.all(AppSpacing.lg),
   });
 
@@ -20,47 +21,98 @@ class AppCard extends StatelessWidget {
   final String? title;
   final String? subtitle;
   final Widget? trailing;
+  final VoidCallback? onHeaderTap;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    final typography = fluent.FluentTheme.of(context).typography;
     return forui.FCard.raw(
       child: Padding(
         padding: padding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (title != null) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title!, style: typography.subtitle),
-                        if (subtitle case final s?)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              s,
-                              style: typography.caption?.copyWith(
-                                color: AppColors.neutral,
-                              ),
-                            ),
-                          ),
-                      ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final expand = constraints.hasBoundedHeight;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize:
+                  expand ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                if (title != null) ...[
+                  _CardHeader(
+                    title: title!,
+                    subtitle: subtitle,
+                    trailing: trailing,
+                    onTap: onHeaderTap,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                if (expand) Expanded(child: child) else child,
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _CardHeader extends StatelessWidget {
+  const _CardHeader({
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = fluent.FluentTheme.of(context).typography;
+    final header = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: typography.subtitle),
+              if (subtitle case final s?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    s,
+                    style: typography.caption?.copyWith(
+                      color: AppColors.neutral,
                     ),
                   ),
-                  ?trailing,
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
+                ),
             ],
-            child,
-          ],
+          ),
         ),
+        ?trailing,
+        if (onTap != null && trailing == null)
+          Icon(
+            fluent.FluentIcons.chevron_right,
+            size: 12,
+            color: AppColors.neutral,
+          ),
+      ],
+    );
+    if (onTap == null) return header;
+    return fluent.HoverButton(
+      onPressed: onTap,
+      cursor: SystemMouseCursors.click,
+      builder: (context, states) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: states.isHovered
+              ? AppColors.neutral.withValues(alpha: 0.08)
+              : const Color(0x00000000),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: header,
       ),
     );
   }

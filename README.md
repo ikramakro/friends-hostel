@@ -1,12 +1,10 @@
 # Friends 3 Hostel Management System
 
 A professional **offline-first desktop** application (Windows + macOS) for managing a
-hostel: students, rooms & beds, monthly billing, payments, expenses, receipts,
-reports, complaints, inventory, staff, audit logs, and backups.
+hostel: rooms, students, fees, and revenue.
 
 Everything runs against a **local SQLite database** — no internet, no cloud, no
-server. The architecture is prepared so cloud sync can be layered on later, but
-v1 is intentionally single-device.
+server. Sign-in is local staff login only.
 
 ## Tech stack
 
@@ -49,11 +47,10 @@ dart run build_runner build            # generates Drift *.g.dart
 flutter run -d macos                   # or: flutter run -d windows
 ```
 
-On first launch the database is created and **seeded** automatically with the
-default hostel configuration, rooms `B1`–`B23`, 20 sample students, current-month
-bills, a sample payment, and sample expenses.
+On first launch the database is created with hostel settings and the super
+admin account. Rooms, students, and fees start empty.
 
-Default admin login (used by the Staff module later): `admin` / `admin123`.
+Default super admin: `akro@gmail.com` / `akro1234`.
 
 ## Architecture
 
@@ -92,22 +89,10 @@ lib/
       presentation/  # screens + widgets
 ```
 
-## Implemented in this foundation build
+## Modules
 
-* Desktop window, shell, sidebar navigation, light/dark themes.
-* Full Drift schema (15 tables) + DAOs + repositories with real business logic.
-* Automatic seed data.
-* **Dashboard** — every KPI, warning badge, expense breakdown, occupancy, top
-  unpaid, recent payments/expenses computed live from SQLite.
-* **Students** — live searchable/filterable list from the database.
-* **Rooms & Beds** — live occupancy grid with calculated room status.
-* Repositories ready for Billing, Payments, Expenses (generation, receipt
-  numbering, recalculation) — screens are the next build step.
-
-## Next build steps
-
-Student/room CRUD forms, billing generation UI, payment entry + receipt
-PDF/print, expenses UI, reports (PDF/CSV), backup/restore, staff management,
-complaints, inventory, audit log viewer, and settings screens — all on top of
-the repositories and DAOs already in place.
+* **Rooms** — occupancy grid, beds, room status.
+* **Students** — residents, bed assignment, left status.
+* **Fee** — generate and manage student bills.
+* **Revenue** — record collections and print receipts.
 # friends-hostel

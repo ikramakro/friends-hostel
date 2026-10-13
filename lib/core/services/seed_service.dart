@@ -6,13 +6,16 @@ import '../database/app_database.dart';
 import '../utils/billing_calculator.dart';
 import '../utils/formatters.dart';
 import '../utils/id_generator.dart';
+import 'hostel2_admissions.dart';
 import 'password_service.dart';
+import 'sep_2026_hand_marked_paid.dart';
+import 'sep_2026_ledger.dart';
 
-/// Seeds a brand-new database with the default hostel configuration and a set
-/// of realistic sample data so the app is immediately usable and every screen
-/// has real records to display.
+/// Seeds settings, staff accounts, and the September 2026 hostel ledger.
 ///
-/// Idempotent: it only runs when the settings table is empty.
+/// [seedIfEmpty] only runs when the settings table is empty.
+/// [seedHostelLedgerIfEmpty] only runs when there are no rooms yet. A schema
+/// v7 upgrade clears hostel rows first so this loads the full ledger.
 class SeedService {
   SeedService(this._db);
 
@@ -23,11 +26,24 @@ class SeedService {
     if (existing != null) return;
     await _seedSettings();
     await _seedAdminUser();
-    await _seedRooms();
-    await _seedStudents();
-    await _seedBillingAndPayments();
-    await _seedExpenses();
+    await ensureSuperAdmin();
   }
+
+  /// Loads rooms, students, and unpaid September 2026 bills when the hostel
+  /// tables are empty. Safe to call on every launch.
+  Future<void> seedHostelLedgerIfEmpty() async {
+    if (await _db.roomsDao.countAll() > 0) return;
+    await _seedSeptemberLedger();
+  }
+
+  /// Applies FRIEND'S BOYS Hostel-II identity and the 14-student admission list.
+  /// Updates matching ledger rows and inserts anyone new. Safe to call every launch.
+  Future<void> seedHostel2Admissions() => _db.seedHostel2Admissions();
+
+  /// Marks printed-ledger "Paid" ticks for September 2026. Adds missing
+  /// occupants when the sheet listed a new entry. Safe to call every launch.
+  Future<int> applySep2026HandMarkedPaid() =>
+      Sep2026HandMarkedPaid.apply(_db);
 
   Future<void> _seedSettings() async {
     await _db.settingsDao.insertSettings(
@@ -47,8 +63,11 @@ class SeedService {
     await _db.staffDao.createUser(
       StaffUsersCompanion.insert(
         name: 'System Administrator',
-        username: 'admin',
-        passwordHash: PasswordService.hash('admin123', salt),
+        username: AppConstants.defaultAdminUsername,
+        passwordHash: PasswordService.hash(
+          AppConstants.defaultAdminPassword,
+          salt,
+        ),
         salt: salt,
         email: const Value('admin@friends3hostel.local'),
         role: const Value(UserRole.superAdmin),
@@ -57,182 +76,154 @@ class SeedService {
     );
   }
 
-  Future<void> _seedRooms() async {
-    // B1..B23 in the Basement section, alternating 2- and 3-bed capacity.
-    for (var i = 1; i <= 23; i++) {
-      final beds = i % 3 == 0 ? 3 : 2;
-      await _db.roomsDao.createRoom(
-        RoomsCompanion.insert(
-          roomNo: 'B$i',
-          floorSection: const Value('Basement'),
-          totalBeds: Value(beds),
-        ),
-      );
-    }
-  }
-
-  static const List<String> _names = [
-    'Ahmed Raza',
-    'Bilal Hussain',
-    'Usman Khan',
-    'Hamza Tariq',
-    'Fahad Iqbal',
-    'Zeeshan Ali',
-    'Saad Mehmood',
-    'Kashif Nawaz',
-    'Adnan Sheikh',
-    'Waleed Ashraf',
-    'Umair Farooq',
-    'Danish Javed',
-    'Rizwan Aslam',
-    'Noman Butt',
-    'Talha Siddiqui',
-    'Junaid Akhtar',
-    'Faisal Mahmood',
-    'Shahzaib Malik',
-    'Imran Qureshi',
-    'Asad Chaudhry',
-  ];
-
-  Future<void> _seedStudents() async {
-    final rooms = await _db.roomsDao.getAll();
-    var roomIndex = 0;
-    var bedInRoom = 1;
-
-    for (var i = 0; i < _names.length; i++) {
-      final number = i + 1;
-      // Distribute students across rooms/beds without exceeding capacity.
-      var room = rooms[roomIndex % rooms.length];
-      if (bedInRoom > room.totalBeds) {
-        roomIndex++;
-        bedInRoom = 1;
-        room = rooms[roomIndex % rooms.length];
-      }
-
-      final status = switch (number) {
-        19 => StudentStatus.pending,
-        20 => StudentStatus.left,
-        _ => StudentStatus.active,
-      };
-
-      await _db.studentsDao.createStudent(
-        StudentsCompanion.insert(
-          studentId: IdGenerator.student(number),
-          name: _names[i],
-          fatherName: Value('Muhammad ${_names[i].split(' ').last}'),
-          cnic: Value('35202-${1000000 + number}-${number % 9 + 1}'),
-          contact: Value('0300-${1000000 + number}'),
-          guardianContact: Value('0321-${2000000 + number}'),
-          address: const Value('Lahore, Punjab'),
-          roomNo: Value(room.roomNo),
-          bedNo: Value('$bedInRoom'),
-          joiningDate: Value(DateTime(2026, 1, 1).add(Duration(days: number))),
-          leavingDate:
-              status == StudentStatus.left ? Value(DateTime(2026, 6, 15)) : const Value.absent(),
-          status: Value(status),
-          monthlyRent: const Value(AppConstants.defaultRent),
-          foodFee: const Value(AppConstants.defaultFoodFee),
-          securityDeposit: const Value(AppConstants.defaultRent),
-          securityDepositStatus: Value(
-            status == StudentStatus.active
-                ? DepositStatus.paid
-                : DepositStatus.pending,
-          ),
-        ),
-      );
-      bedInRoom++;
-    }
-  }
-
-  Future<void> _seedBillingAndPayments() async {
-    final month = DateUtilsX.currentMonth();
+  /// New students should not pick up a hostel-wide deposit. Safe every launch.
+  Future<void> clearDefaultSecurityDeposit() async {
     final settings = await _db.settingsDao.getSettings();
-    final prefix = settings?.receiptPrefix ?? AppConstants.defaultReceiptPrefix;
-    final students = await _db.studentsDao.watchByStatus(StudentStatus.active).first;
+    if (settings == null || settings.defaultSecurityDeposit == 0) return;
+    await _db.settingsDao.updateSettings(
+      settings.id,
+      AppSettingsCompanion(
+        defaultSecurityDeposit: const Value(0),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
 
-    // Generate current-month bills for the first six active students so the
-    // billing and dashboard screens have real data to work with.
-    final billed = students.take(6).toList();
-    for (var i = 0; i < billed.length; i++) {
-      final s = billed[i];
-      final total = BillingCalculator.totalBill(
-        rent: s.monthlyRent,
-        food: s.foodFee,
-        others: 0,
-        previousBalance: 0,
-        discount: 0,
-      );
-      await _db.billingDao.createBill(
-        MonthlyBillsCompanion.insert(
-          billingId: IdGenerator.bill(month, i + 1),
-          month: month,
-          studentId: s.studentId,
-          studentNameSnapshot: s.name,
-          roomNoSnapshot: Value(s.roomNo),
-          rent: Value(s.monthlyRent),
-          food: Value(s.foodFee),
-          totalBill: Value(total),
-          remaining: Value(total),
-          slipNo: Value(IdGenerator.slip(month, i + 1)),
-          paymentStatus: const Value(PaymentStatus.unpaid),
+  /// Creates the super admin if it is missing. Safe to call on every launch
+  /// so an already-seeded database still gets the account.
+  Future<void> ensureSuperAdmin() async {
+    final username = AppConstants.superAdminUsername;
+    final existing =
+        await _db.staffDao.findByUsername(username) ??
+        await _db.staffDao.findByEmail(AppConstants.superAdminEmail);
+    if (existing != null) return;
+    final salt = PasswordService.generateSalt();
+    await _db.staffDao.createUser(
+      StaffUsersCompanion.insert(
+        name: AppConstants.superAdminName,
+        username: username,
+        passwordHash: PasswordService.hash(
+          AppConstants.superAdminPassword,
+          salt,
         ),
-      );
-    }
+        salt: salt,
+        email: const Value(AppConstants.superAdminEmail),
+        role: const Value(UserRole.superAdmin),
+        status: const Value(UserStatus.active),
+      ),
+    );
+  }
 
-    // Record a sample full payment for the first student, then recompute its
-    // bill so received/remaining/status stay consistent.
-    if (billed.isNotEmpty) {
-      final s = billed.first;
-      final bill = await _db.billingDao.findForStudentMonth(s.studentId, month);
-      if (bill != null) {
-        final amount = bill.totalBill;
-        await _db.paymentsDao.createPayment(
-          PaymentsCompanion.insert(
-            paymentId: IdGenerator.payment(1),
-            studentId: s.studentId,
-            studentNameSnapshot: s.name,
-            month: month,
-            amountPaid: amount,
-            receiptNo: IdGenerator.receipt(prefix, month, 1),
-            paymentMethod: const Value(PaymentMethod.cash),
-            receivedBy: const Value('System Administrator'),
-          ),
-        );
-        await _db.billingDao.writeBill(
-          bill.id,
-          MonthlyBillsCompanion(
-            received: Value(amount),
-            remaining: Value(BillingCalculator.remaining(bill.totalBill, amount)),
-            paymentStatus:
-                Value(BillingCalculator.status(bill.totalBill, amount)),
-            updatedAt: Value(DateTime.now()),
+  Future<void> _seedSeptemberLedger() async {
+    final month = DateUtilsX.firstOfMonth(Sep2026Ledger.month);
+    final joining = month;
+    var paymentSeq = 0;
+
+    await _db.transaction(() async {
+      for (final room in Sep2026Ledger.rooms) {
+        await _db.roomsDao.createRoom(
+          RoomsCompanion.insert(
+            roomNo: room.roomNo,
+            floorSection: Value(room.floorSection),
+            totalBeds: Value(room.totalBeds),
           ),
         );
       }
-    }
+
+      var seq = 0;
+      for (final row in Sep2026Ledger.students) {
+        seq++;
+        final studentId = IdGenerator.student(seq);
+        final rent = row.rent ?? AppConstants.defaultRent;
+        final food = row.food ?? AppConstants.defaultFoodFee;
+        var others = row.others ?? 0;
+        final listedTotal = row.total;
+        if (listedTotal != null &&
+            row.others == null &&
+            listedTotal > rent + food) {
+          others = listedTotal - rent - food;
+        }
+        final discount = listedTotal == null
+            ? 0.0
+            : (rent + food + others - listedTotal).clamp(0, 1e9).toDouble();
+
+        await _db.studentsDao.createStudent(
+          StudentsCompanion.insert(
+            studentId: studentId,
+            name: row.name,
+            fatherName: Value(row.fatherName),
+            cnic: Value(row.cnic),
+            contact: Value(_normalizePhone(row.phone)),
+            address: Value(row.address),
+            roomNo: Value(row.roomNo),
+            bedNo: Value(row.bedNo),
+            joiningDate: Value(joining),
+            status: const Value(StudentStatus.active),
+            monthlyRent: Value(rent),
+            foodFee: Value(food),
+          ),
+        );
+
+        if (listedTotal == null) continue;
+
+        final total = BillingCalculator.totalBill(
+          rent: rent,
+          food: food,
+          others: others,
+          previousBalance: 0,
+          discount: discount,
+        );
+        final received = row.received ?? 0;
+        final remaining = BillingCalculator.remaining(total, received);
+        final status = BillingCalculator.status(total, received);
+
+        await _db.billingDao.createBill(
+          MonthlyBillsCompanion.insert(
+            billingId: IdGenerator.bill(month, seq),
+            month: month,
+            studentId: studentId,
+            studentNameSnapshot: row.name,
+            roomNoSnapshot: Value(row.roomNo),
+            rent: Value(rent),
+            food: Value(food),
+            others: Value(others),
+            discount: Value(discount),
+            totalBill: Value(total),
+            received: Value(received),
+            remaining: Value(remaining),
+            slipNo: Value(IdGenerator.slip(month, seq)),
+            paymentStatus: Value(status),
+          ),
+        );
+
+        if (received > 0) {
+          paymentSeq++;
+          await _db.paymentsDao.createPayment(
+            PaymentsCompanion.insert(
+              paymentId: IdGenerator.payment(paymentSeq),
+              studentId: studentId,
+              studentNameSnapshot: row.name,
+              month: month,
+              amountPaid: received,
+              receiptNo: IdGenerator.receipt(
+                AppConstants.defaultReceiptPrefix,
+                month,
+                paymentSeq,
+              ),
+              paymentMethod: const Value(PaymentMethod.cash),
+              remarks: const Value('Imported from September 2026 ledger'),
+            ),
+          );
+        }
+      }
+    });
   }
 
-  Future<void> _seedExpenses() async {
-    final now = DateTime.now();
-    final samples = <(String, double)>[
-      ('Electricity', 18500),
-      ('Gas', 6200),
-      ('Internet', 4500),
-      ('Food/Kitchen', 42000),
-      ('Maintenance', 8000),
-    ];
-    for (var i = 0; i < samples.length; i++) {
-      final (category, amount) = samples[i];
-      await _db.expensesDao.createExpense(
-        ExpensesCompanion.insert(
-          expenseId: IdGenerator.expense(i + 1),
-          category: category,
-          amount: amount,
-          date: Value(DateTime(now.year, now.month, i + 2)),
-          description: Value('$category bill for ${Formatters.monthLong(now)}'),
-          paidBy: const Value('System Administrator'),
-        ),
-      );
-    }
+  static String? _normalizePhone(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    var digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return null;
+    if (!digits.startsWith('0')) digits = '0$digits';
+    return digits;
   }
 }

@@ -25,12 +25,42 @@ class PaymentRepository {
       _db.paymentsDao.forStudent(studentId);
 
   /// Builds the next receipt number in `{prefix}-{MMMYYYY}-{seq}` format.
+  ///
+  /// Uses the highest existing suffix, not the row count. Ledger and deleted
+  /// payments leave gaps, so `count + 1` can reuse a receipt number.
   Future<String> nextReceiptNo(DateTime month) async {
     final settings = await _db.settingsDao.getSettings();
     final prefix = settings?.receiptPrefix ?? 'FR3';
-    final token = '$prefix-${Formatters.receiptMonthToken(month)}';
-    final count = await _db.paymentsDao.countByReceiptPrefix(token);
-    return IdGenerator.receipt(prefix, month, count + 1);
+    final token = '$prefix-${Formatters.receiptMonthToken(month)}-';
+    final rows = await _db.paymentsDao.withReceiptPrefix(token);
+    var maxSeq = 0;
+    for (final row in rows) {
+      final n = IdGenerator.trailingSequence(row.receiptNo);
+      if (n != null && n > maxSeq) maxSeq = n;
+    }
+    return IdGenerator.receipt(prefix, month, maxSeq + 1);
+  }
+
+  Future<String> nextPaymentId() async {
+    final rows = await _db.paymentsDao.getAll();
+    var maxSeq = 0;
+    for (final row in rows) {
+      final n = IdGenerator.trailingSequence(row.paymentId);
+      if (n != null && n > maxSeq) maxSeq = n;
+    }
+    return IdGenerator.payment(maxSeq + 1);
+  }
+
+  /// Next paper-book serial after the highest numeric S. No already stored.
+  Future<String?> nextSNo() async {
+    final rows = await _db.paymentsDao.getAll();
+    var maxSeq = 0;
+    for (final row in rows) {
+      final n = int.tryParse((row.sNo ?? '').trim());
+      if (n != null && n > maxSeq) maxSeq = n;
+    }
+    if (maxSeq == 0) return null;
+    return '${maxSeq + 1}';
   }
 
   /// Adds a payment and recomputes the linked bill. [allowWithoutBill] must be
@@ -41,6 +71,7 @@ class PaymentRepository {
     required double amount,
     required PaymentMethod paymentMethod,
     String? receivedBy,
+    String? sNo,
     String? remarks,
     bool allowWithoutBill = false,
   }) async {
@@ -57,10 +88,10 @@ class PaymentRepository {
     }
 
     final receiptNo = await nextReceiptNo(normalized);
-    final count = await _db.paymentsDao.countByReceiptPrefix('');
+    final paymentId = await nextPaymentId();
     final id = await _db.paymentsDao.createPayment(
       PaymentsCompanion.insert(
-        paymentId: IdGenerator.payment(count + 1),
+        paymentId: paymentId,
         studentId: student.studentId,
         studentNameSnapshot: student.name,
         month: normalized,
@@ -68,6 +99,7 @@ class PaymentRepository {
         receiptNo: receiptNo,
         paymentMethod: Value(paymentMethod),
         receivedBy: Value(receivedBy),
+        sNo: Value(_emptyToNull(sNo)),
         remarks: Value(remarks),
       ),
     );
@@ -86,6 +118,11 @@ class PaymentRepository {
 
     final payment = await _db.paymentsDao.findById(id);
     return payment!;
+  }
+
+  static String? _emptyToNull(String? value) {
+    final t = value?.trim() ?? '';
+    return t.isEmpty ? null : t;
   }
 
   Future<void> deletePayment(Payment payment) async {

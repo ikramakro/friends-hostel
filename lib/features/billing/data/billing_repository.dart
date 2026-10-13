@@ -43,36 +43,46 @@ class BillingRepository {
   /// who already has a bill that month (one bill per student per month).
   Future<BillGenerationResult> generateForMonth(DateTime month) async {
     final normalized = DateUtilsX.firstOfMonth(month);
-    final students =
-        await _db.studentsDao.watchByStatus(StudentStatus.active).first;
-    var created = 0;
-    var skipped = 0;
-    var seq = (await _db.billingDao.getForMonth(normalized)).length;
+    return _db.transaction(() async {
+      final students =
+          await _db.studentsDao.watchByStatus(StudentStatus.active).first;
+      var created = 0;
+      var skipped = 0;
+      var seq = await _maxBillSeq(normalized);
 
-    for (final student in students) {
-      final existing =
-          await _db.billingDao.findForStudentMonth(student.studentId, normalized);
-      if (existing != null) {
-        skipped++;
-        continue;
+      for (final student in students) {
+        final existing = await _db.billingDao
+            .findForStudentMonth(student.studentId, normalized);
+        if (existing != null) {
+          skipped++;
+          continue;
+        }
+        seq++;
+        await _createBill(student, normalized, seq);
+        created++;
       }
-      seq++;
-      await _createBill(student, normalized, seq);
-      created++;
-    }
 
-    await _audit.log(
-      action: 'bill_generated',
-      entityType: 'Billing',
-      entityId: Formatters.monthShort(normalized),
-      newValue: 'created=$created, skipped=$skipped',
-    );
-    return BillGenerationResult(created: created, skipped: skipped);
+      await _audit.log(
+        action: 'bill_generated',
+        entityType: 'Billing',
+        entityId: Formatters.monthShort(normalized),
+        newValue: 'created=$created, skipped=$skipped',
+      );
+      return BillGenerationResult(created: created, skipped: skipped);
+    });
   }
 
   /// Generates a single bill for one student for [month]; throws if a bill for
   /// that student/month already exists.
-  Future<int> generateForStudent(Student student, DateTime month) async {
+  Future<int> generateForStudent(
+    Student student,
+    DateTime month, {
+    double others = 0,
+    double discount = 0,
+  }) async {
+    if (others < 0 || discount < 0) {
+      throw const ValidationException('Amounts cannot be negative.');
+    }
     final normalized = DateUtilsX.firstOfMonth(month);
     final existing =
         await _db.billingDao.findForStudentMonth(student.studentId, normalized);
@@ -81,19 +91,44 @@ class BillingRepository {
         'A bill for ${student.name} already exists for ${Formatters.monthLong(normalized)}.',
       );
     }
-    final seq = (await _db.billingDao.getForMonth(normalized)).length + 1;
-    return _createBill(student, normalized, seq);
+    final seq = await _maxBillSeq(normalized) + 1;
+    return _createBill(
+      student,
+      normalized,
+      seq,
+      others: others,
+      discount: discount,
+    );
   }
 
-  Future<int> _createBill(Student student, DateTime month, int seq) async {
+  /// Highest `BILL-{month}-N` already stored. Count is not safe: the ledger
+  /// numbered bills by student row (with gaps), so `count + 1` can reuse an ID.
+  Future<int> _maxBillSeq(DateTime month) async {
+    final prefix = 'BILL-${Formatters.receiptMonthToken(month)}-';
+    final rows = await _db.billingDao.withBillingIdPrefix(prefix);
+    var maxSeq = 0;
+    for (final row in rows) {
+      final n = IdGenerator.trailingSequence(row.billingId);
+      if (n != null && n > maxSeq) maxSeq = n;
+    }
+    return maxSeq;
+  }
+
+  Future<int> _createBill(
+    Student student,
+    DateTime month,
+    int seq, {
+    double others = 0,
+    double discount = 0,
+  }) async {
     final previous = await _db.billingDao.lastUnpaidBefore(student.studentId, month);
     final previousBalance = previous?.remaining ?? 0;
     final total = BillingCalculator.totalBill(
       rent: student.monthlyRent,
       food: student.foodFee,
-      others: 0,
+      others: others,
       previousBalance: previousBalance,
-      discount: 0,
+      discount: discount,
     );
     return _db.billingDao.createBill(
       MonthlyBillsCompanion.insert(
@@ -104,6 +139,8 @@ class BillingRepository {
         roomNoSnapshot: Value(student.roomNo),
         rent: Value(student.monthlyRent),
         food: Value(student.foodFee),
+        others: Value(others),
+        discount: Value(discount),
         previousBalance: Value(previousBalance),
         totalBill: Value(total),
         remaining: Value(total),
@@ -153,15 +190,76 @@ class BillingRepository {
     if (bill == null) return;
     final received = await _db.paymentsDao
         .totalReceivedForStudentMonth(studentId, normalized);
+    final remaining = BillingCalculator.remaining(bill.totalBill, received);
+    final paidOff = remaining <= 0;
     await _db.billingDao.writeBill(
       bill.id,
       MonthlyBillsCompanion(
         received: Value(received),
-        remaining: Value(BillingCalculator.remaining(bill.totalBill, received)),
+        remaining: Value(remaining),
         paymentStatus:
             Value(BillingCalculator.status(bill.totalBill, received)),
+        promisedPayDate:
+            paidOff ? const Value(null) : const Value.absent(),
+        promisedNote: paidOff ? const Value(null) : const Value.absent(),
         updatedAt: Value(DateTime.now()),
       ),
+    );
+  }
+
+  /// Records the date a student said they will pay the remaining amount.
+  Future<void> setPaymentPromise(
+    MonthlyBill bill, {
+    required DateTime date,
+    String? note,
+  }) async {
+    if (bill.remaining <= 0) {
+      throw const ValidationException(
+        'This bill is already paid. No promise date is needed.',
+      );
+    }
+    final day = DateTime(date.year, date.month, date.day);
+    final cleaned = note?.trim();
+    await _db.billingDao.writeBill(
+      bill.id,
+      MonthlyBillsCompanion(
+        promisedPayDate: Value(day),
+        promisedNote: Value(
+          cleaned == null || cleaned.isEmpty ? null : cleaned,
+        ),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    await _audit.log(
+      action: 'bill_promise_set',
+      entityType: 'Billing',
+      entityId: bill.billingId,
+      oldValue: bill.promisedPayDate == null
+          ? null
+          : Formatters.date(bill.promisedPayDate),
+      newValue: Formatters.date(day),
+    );
+  }
+
+  /// Removes the promised pay date from [bill].
+  Future<void> clearPaymentPromise(MonthlyBill bill) async {
+    if (bill.promisedPayDate == null &&
+        (bill.promisedNote == null || bill.promisedNote!.trim().isEmpty)) {
+      return;
+    }
+    await _db.billingDao.writeBill(
+      bill.id,
+      MonthlyBillsCompanion(
+        promisedPayDate: const Value(null),
+        promisedNote: const Value(null),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    await _audit.log(
+      action: 'bill_promise_cleared',
+      entityType: 'Billing',
+      entityId: bill.billingId,
+      oldValue: Formatters.date(bill.promisedPayDate),
     );
   }
 }
