@@ -185,6 +185,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 }
                 return AppDataTable(
                   columns: const [
+                    AppColumn('S. No', flex: 1),
                     AppColumn('Student', flex: 3),
                     AppColumn('Room', flex: 1),
                     AppColumn('Total', flex: 2, alignEnd: true),
@@ -200,6 +201,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     final b = filtered[i];
                     final promise = FeePromise.of(b);
                     return [
+                      AppCell('${i + 1}', bold: true),
                       AppCell(
                         StudentNames.resolve(
                           names,

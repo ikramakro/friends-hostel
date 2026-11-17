@@ -26,6 +26,7 @@ class AppDataTable extends StatelessWidget {
     required this.cellsBuilder,
     this.onRowTap,
     this.rowActions,
+    this.rowActionsWidth = 200,
   });
 
   final List<AppColumn> columns;
@@ -38,6 +39,7 @@ class AppDataTable extends StatelessWidget {
 
   /// Optional trailing action buttons rendered in a fixed-width column.
   final List<Widget> Function(int index)? rowActions;
+  final double rowActionsWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -63,10 +65,21 @@ class AppDataTable extends StatelessWidget {
                     child: Align(
                       alignment:
                           c.alignEnd ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Text(c.label, style: theme.typography.bodyStrong),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: c.alignEnd
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Text(
+                          c.label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: theme.typography.bodyStrong,
+                        ),
+                      ),
                     ),
                   ),
-                if (rowActions != null) const SizedBox(width: 200),
+                if (rowActions != null) SizedBox(width: rowActionsWidth),
               ],
             ),
           ),
@@ -96,7 +109,7 @@ class AppDataTable extends StatelessWidget {
                         ),
                       if (rowActions != null)
                         SizedBox(
-                          width: 200,
+                          width: rowActionsWidth,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: rowActions!(index),
@@ -145,12 +158,16 @@ class AppCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typography = fluent.FluentTheme.of(context).typography;
-    return Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: (bold ? typography.bodyStrong : typography.body)?.copyWith(
-        color: color ?? (muted ? AppColors.neutral : null),
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        style: (bold ? typography.bodyStrong : typography.body)?.copyWith(
+          color: color ?? (muted ? AppColors.neutral : null),
+        ),
       ),
     );
   }

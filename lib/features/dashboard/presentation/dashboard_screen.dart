@@ -386,7 +386,7 @@ class _KpiRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const spacing = AppSpacing.md;
-        final columns = (constraints.maxWidth / 240).floor().clamp(1, 7);
+        final columns = (constraints.maxWidth / 280).floor().clamp(1, 4);
         final width =
             (constraints.maxWidth - (columns - 1) * spacing) / columns;
         return Wrap(
@@ -492,6 +492,7 @@ class _PendingFeesCard extends StatelessWidget {
                     AppColumn('Promise', flex: 2),
                     AppColumn('Status', flex: 2),
                   ],
+                  rowActionsWidth: 72,
                   rowCount: bills.length,
                   onRowTap: (i) => onBillTap(bills[i]),
                   cellsBuilder: (i) {

@@ -108,7 +108,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
     return AppPage(
       title: 'Reports',
-      subtitle: 'Filter, then export. Excel includes every student, fee, and payment field',
+      subtitle: 'Filter, then export. PDF and Excel include every student, fee, and payment field',
       actions: [
         if (_type.isMonthly) const MonthSelector(),
         fluent.Button(
@@ -268,9 +268,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               : AppDataTable(
                   columns: [
                     for (var i = 0; i < r.columns.length; i++)
-                      AppColumn(r.columns[i],
-                          flex: i == 1 ? 3 : 2,
-                          alignEnd: _looksNumeric(r, i)),
+                      AppColumn(
+                        r.columns[i],
+                        flex: _nameColumn(r.columns[i]) ? 3 : 2,
+                        alignEnd: _looksNumeric(r, i),
+                      ),
                   ],
                   rowCount: r.rows.length,
                   onRowTap: _canOpenRow(r) ? (i) => _openRow(r, r.rows[i]) : null,
@@ -336,6 +338,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     }
   }
 
+  bool _nameColumn(String header) {
+    final h = header.trim().toLowerCase();
+    return h == 'name' || h == 'student' || h == 'title';
+  }
+
   bool _looksNumeric(ReportResult r, int col) {
     final h = r.columns[col].toLowerCase();
     return h.contains('amount') ||
@@ -348,8 +355,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         h.contains('beds') ||
         h.contains('occupied') ||
         h.contains('available') ||
-        h.contains('count') ||
-        h.contains('s. no');
+        h.contains('count');
   }
 }
 

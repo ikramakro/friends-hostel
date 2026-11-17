@@ -25,7 +25,7 @@ class ReportExporter {
     return _saveBytes(
       dialogTitle: 'Export ${report.title} as PDF',
       fileName: '${_fileStem(report)}.pdf',
-      bytes: await _buildPdf(report),
+      bytes: await buildPdf(report),
       extension: 'pdf',
     );
   }
@@ -136,23 +136,37 @@ class ReportExporter {
     return buffer.toString();
   }
 
-  Future<Uint8List> _buildPdf(ReportResult report) async {
+  /// Same full field set as Excel (student, bill, and payment columns).
+  Future<Uint8List> buildPdf(ReportResult report) async {
+    final headers = report.spreadsheetColumns;
+    final rows = _paddedSheetRows(report);
+    final columnCount = headers.isEmpty ? 1 : headers.length;
+    const cellWidth = 58.0;
+    const side = 18.0;
+    final pageWidth = (side * 2 + columnCount * cellWidth).clamp(
+      PdfPageFormat.a4.landscape.width,
+      4200.0,
+    );
+    final fontSize = columnCount > 16 ? 6.0 : 8.0;
     final doc = pw.Document();
     doc.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
+        pageFormat: PdfPageFormat(
+          pageWidth,
+          PdfPageFormat.a4.landscape.height,
+          marginAll: side,
+        ),
         header: (context) => pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 12),
+          padding: const pw.EdgeInsets.only(bottom: 10),
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(report.title,
                   style: pw.TextStyle(
-                      fontSize: 16, fontWeight: pw.FontWeight.bold)),
+                      fontSize: 14, fontWeight: pw.FontWeight.bold)),
               pw.Text(report.subtitle,
                   style: const pw.TextStyle(
-                      fontSize: 10, color: PdfColors.grey600)),
+                      fontSize: 9, color: PdfColors.grey600)),
               pw.Text('Generated ${Formatters.dateTime(DateTime.now())}',
                   style: const pw.TextStyle(
                       fontSize: 8, color: PdfColors.grey500)),
@@ -161,19 +175,18 @@ class ReportExporter {
         ),
         build: (context) => [
           pw.TableHelper.fromTextArray(
-            headers: report.columns,
-            data: _paddedRows(report),
+            headers: headers,
+            data: rows,
             headerStyle: pw.TextStyle(
                 fontWeight: pw.FontWeight.bold,
-                fontSize: 8,
+                fontSize: fontSize,
                 color: PdfColors.white),
             headerDecoration:
                 const pw.BoxDecoration(color: PdfColor.fromInt(0xFF0F9D8C)),
-            cellStyle: const pw.TextStyle(fontSize: 8),
-            cellHeight: 16,
+            cellStyle: pw.TextStyle(fontSize: fontSize),
+            cellHeight: columnCount > 16 ? 22 : 16,
             cellAlignments: {
-              for (var i = 0; i < report.columns.length; i++)
-                i: pw.Alignment.centerLeft,
+              for (var i = 0; i < columnCount; i++) i: pw.Alignment.centerLeft,
             },
             oddRowDecoration:
                 const pw.BoxDecoration(color: PdfColors.grey100),
@@ -203,14 +216,16 @@ class ReportExporter {
     return doc.save();
   }
 
-  List<List<String>> _paddedRows(ReportResult report) {
-    if (report.rows.isEmpty) {
-      return [List.filled(report.columns.length, '')];
+  List<List<String>> _paddedSheetRows(ReportResult report) {
+    final columns = report.spreadsheetColumns;
+    final source = report.spreadsheetRows;
+    if (source.isEmpty) {
+      return [List.filled(columns.isEmpty ? 1 : columns.length, '')];
     }
     return [
-      for (final row in report.rows)
+      for (final row in source)
         [
-          for (var i = 0; i < report.columns.length; i++)
+          for (var i = 0; i < columns.length; i++)
             i < row.length ? row[i] : '',
         ],
     ];
@@ -219,12 +234,14 @@ class ReportExporter {
   Future<Uint8List> _renderPng(ReportResult report) async {
     const padding = 32.0;
     const rowH = 30.0;
-    final colCount = report.columns.isEmpty ? 1 : report.columns.length;
-    final width = (padding * 2 + colCount * 150).clamp(900.0, 2400.0);
+    final headers = report.spreadsheetColumns;
+    final body = _paddedSheetRows(report);
+    final colCount = headers.isEmpty ? 1 : headers.length;
+    final width = (padding * 2 + colCount * 120).clamp(900.0, 8000.0);
     final colW = (width - padding * 2) / colCount;
     final headerH = 96.0 + report.summary.length * 22;
     final height =
-        (padding * 2 + headerH + rowH * (report.rows.length + 1)).clamp(420.0, 20000.0);
+        (padding * 2 + headerH + rowH * (body.length + 1)).clamp(420.0, 20000.0);
 
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width, height));
@@ -263,7 +280,7 @@ class ReportExporter {
     for (var c = 0; c < colCount; c++) {
       _drawText(
         canvas,
-        report.columns[c],
+        headers[c],
         Offset(padding + c * colW + 8, y + 7),
         size: 11,
         weight: FontWeight.w700,
@@ -273,14 +290,14 @@ class ReportExporter {
     }
     y += rowH;
 
-    for (var r = 0; r < report.rows.length; r++) {
+    for (var r = 0; r < body.length; r++) {
       if (r.isOdd) {
         canvas.drawRect(
           Rect.fromLTWH(padding, y, width - padding * 2, rowH),
           Paint()..color = const Color(0xFFF1F5F9),
         );
       }
-      final row = report.rows[r];
+      final row = body[r];
       for (var c = 0; c < colCount; c++) {
         final text = c < row.length ? row[c] : '';
         _drawText(

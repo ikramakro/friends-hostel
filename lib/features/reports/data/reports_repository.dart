@@ -88,34 +88,33 @@ class ReportsRepository {
         if (!_omitOpenSeatBill(bill, statusById[bill.studentId])) bill,
     ];
     _sortBills(bills, names: names, beds: beds);
-    final rows = [
-      for (final b in bills)
-        [
-          b.studentId,
-          StudentNames.resolve(names, b.studentId, b.studentNameSnapshot),
-          b.roomNoSnapshot ?? '-',
-          sections[b.roomNoSnapshot] ?? '-',
-          Formatters.currency(b.totalBill, symbol: sym),
-          Formatters.currency(b.received, symbol: sym),
-          Formatters.currency(b.remaining, symbol: sym),
-          b.paymentStatus.feeLabel,
-        ],
-    ];
     final byStudent = await _studentsById();
     final payments = await _paymentsForMonth(normalized);
-    final excelRows = [
-      for (final b in bills)
-        _ReportExcel.studentBillRow(
-          student: byStudent[b.studentId],
-          fallbackId: b.studentId,
-          fallbackName:
-              StudentNames.resolve(names, b.studentId, b.studentNameSnapshot),
-          fallbackRoom: b.roomNoSnapshot,
-          sections: sections,
-          bill: b,
-          payments: payments[b.studentId] ?? const [],
-        ),
+    final rows = [
+      for (var i = 0; i < bills.length; i++)
+        [
+          '${i + 1}',
+          bills[i].studentId,
+          StudentNames.resolve(
+            names,
+            bills[i].studentId,
+            bills[i].studentNameSnapshot,
+          ),
+          bills[i].roomNoSnapshot ?? '-',
+          sections[bills[i].roomNoSnapshot] ?? '-',
+          Formatters.currency(bills[i].totalBill, symbol: sym),
+          Formatters.currency(bills[i].received, symbol: sym),
+          Formatters.currency(bills[i].remaining, symbol: sym),
+          bills[i].paymentStatus.feeLabel,
+        ],
     ];
+    final excelRows = _excelForBills(
+      bills: bills,
+      byStudent: byStudent,
+      names: names,
+      sections: sections,
+      payments: payments,
+    );
     final expected = bills.fold<double>(0, (s, b) => s + b.totalBill);
     final received = bills.fold<double>(0, (s, b) => s + b.received);
     var paid = 0, partial = 0, unpaid = 0;
@@ -133,6 +132,7 @@ class ReportsRepository {
       title: 'Monthly Income Report',
       subtitle: '${Formatters.monthLong(normalized)} · rooms G, F, HA, C, HB',
       columns: const [
+        'S. No',
         'Student ID',
         'Name',
         'Room',
@@ -170,34 +170,35 @@ class ReportsRepository {
           bill,
     ];
     _sortBills(bills, names: names, beds: beds);
-    final rows = [
-      for (final b in bills)
-        [
-          b.studentId,
-          StudentNames.resolve(names, b.studentId, b.studentNameSnapshot),
-          b.roomNoSnapshot ?? '-',
-          sections[b.roomNoSnapshot] ?? '-',
-          Formatters.currency(b.remaining, symbol: sym),
-          FeePromise.label(b),
-          (b.promisedNote ?? '').trim().isEmpty ? '-' : b.promisedNote!.trim(),
-          b.paymentStatus.feeLabel,
-        ],
-    ];
     final byStudent = await _studentsById();
     final payments = await _paymentsForMonth(normalized);
-    final excelRows = [
-      for (final b in bills)
-        _ReportExcel.studentBillRow(
-          student: byStudent[b.studentId],
-          fallbackId: b.studentId,
-          fallbackName:
-              StudentNames.resolve(names, b.studentId, b.studentNameSnapshot),
-          fallbackRoom: b.roomNoSnapshot,
-          sections: sections,
-          bill: b,
-          payments: payments[b.studentId] ?? const [],
-        ),
+    final rows = [
+      for (var i = 0; i < bills.length; i++)
+        [
+          '${i + 1}',
+          bills[i].studentId,
+          StudentNames.resolve(
+            names,
+            bills[i].studentId,
+            bills[i].studentNameSnapshot,
+          ),
+          bills[i].roomNoSnapshot ?? '-',
+          sections[bills[i].roomNoSnapshot] ?? '-',
+          Formatters.currency(bills[i].remaining, symbol: sym),
+          FeePromise.label(bills[i]),
+          (bills[i].promisedNote ?? '').trim().isEmpty
+              ? '-'
+              : bills[i].promisedNote!.trim(),
+          bills[i].paymentStatus.feeLabel,
+        ],
     ];
+    final excelRows = _excelForBills(
+      bills: bills,
+      byStudent: byStudent,
+      names: names,
+      sections: sections,
+      payments: payments,
+    );
     final dues = bills.fold<double>(0, (s, b) => s + b.remaining);
     final promised = bills.where((b) => b.promisedPayDate != null).length;
     final overdue = bills
@@ -207,6 +208,7 @@ class ReportsRepository {
       title: 'Monthly Dues Report',
       subtitle: '${Formatters.monthLong(normalized)} · rooms G, F, HA, C, HB',
       columns: const [
+        'S. No',
         'Student ID',
         'Name',
         'Room',
@@ -243,34 +245,35 @@ class ReportsRepository {
           bill,
     ];
     _sortBills(bills, names: names, beds: beds);
-    final rows = [
-      for (final b in bills)
-        [
-          b.studentId,
-          StudentNames.resolve(names, b.studentId, b.studentNameSnapshot),
-          b.roomNoSnapshot ?? '-',
-          sections[b.roomNoSnapshot] ?? '-',
-          Formatters.currency(b.remaining, symbol: sym),
-          FeePromise.label(b),
-          (b.promisedNote ?? '').trim().isEmpty ? '-' : b.promisedNote!.trim(),
-          b.paymentStatus.feeLabel,
-        ],
-    ];
     final byStudent = await _studentsById();
     final payments = await _paymentsForMonth(normalized);
-    final excelRows = [
-      for (final b in bills)
-        _ReportExcel.studentBillRow(
-          student: byStudent[b.studentId],
-          fallbackId: b.studentId,
-          fallbackName:
-              StudentNames.resolve(names, b.studentId, b.studentNameSnapshot),
-          fallbackRoom: b.roomNoSnapshot,
-          sections: sections,
-          bill: b,
-          payments: payments[b.studentId] ?? const [],
-        ),
+    final rows = [
+      for (var i = 0; i < bills.length; i++)
+        [
+          '${i + 1}',
+          bills[i].studentId,
+          StudentNames.resolve(
+            names,
+            bills[i].studentId,
+            bills[i].studentNameSnapshot,
+          ),
+          bills[i].roomNoSnapshot ?? '-',
+          sections[bills[i].roomNoSnapshot] ?? '-',
+          Formatters.currency(bills[i].remaining, symbol: sym),
+          FeePromise.label(bills[i]),
+          (bills[i].promisedNote ?? '').trim().isEmpty
+              ? '-'
+              : bills[i].promisedNote!.trim(),
+          bills[i].paymentStatus.feeLabel,
+        ],
     ];
+    final excelRows = _excelForBills(
+      bills: bills,
+      byStudent: byStudent,
+      names: names,
+      sections: sections,
+      payments: payments,
+    );
     final due = bills.fold<double>(0, (s, b) => s + b.remaining);
     var overdue = 0, today = 0, upcoming = 0;
     for (final bill in bills) {
@@ -289,6 +292,7 @@ class ReportsRepository {
       title: 'Promised Fees Report',
       subtitle: '${Formatters.monthLong(normalized)} · rooms G, F, HA, C, HB',
       columns: const [
+        'S. No',
         'Student ID',
         'Name',
         'Room',
@@ -573,12 +577,13 @@ class ReportsRepository {
         ],
     ];
     final excelRows = [
-      for (final s in withDeposit)
+      for (var i = 0; i < withDeposit.length; i++)
         _ReportExcel.studentBillRow(
-          student: s,
-          fallbackId: s.studentId,
-          fallbackName: s.name,
-          fallbackRoom: s.roomNo,
+          serial: '${i + 1}',
+          student: withDeposit[i],
+          fallbackId: withDeposit[i].studentId,
+          fallbackName: withDeposit[i].name,
+          fallbackRoom: withDeposit[i].roomNo,
           sections: sections,
         ),
     ];
@@ -700,12 +705,13 @@ class ReportsRepository {
         ],
     ];
     final excelRows = [
-      for (final s in students)
+      for (var i = 0; i < students.length; i++)
         _ReportExcel.studentBillRow(
-          student: s,
-          fallbackId: s.studentId,
-          fallbackName: s.name,
-          fallbackRoom: s.roomNo,
+          serial: '${i + 1}',
+          student: students[i],
+          fallbackId: students[i].studentId,
+          fallbackName: students[i].name,
+          fallbackRoom: students[i].roomNo,
           sections: sections,
         ),
     ];
@@ -739,12 +745,13 @@ class ReportsRepository {
         ],
     ];
     final excelRows = [
-      for (final s in students)
+      for (var i = 0; i < students.length; i++)
         _ReportExcel.studentBillRow(
-          student: s,
-          fallbackId: s.studentId,
-          fallbackName: s.name,
-          fallbackRoom: s.roomNo,
+          serial: '${i + 1}',
+          student: students[i],
+          fallbackId: students[i].studentId,
+          fallbackName: students[i].name,
+          fallbackRoom: students[i].roomNo,
           sections: sections,
         ),
     ];
@@ -833,6 +840,34 @@ class ReportsRepository {
     );
   }
 
+  List<List<String>> _excelForBills({
+    required List<MonthlyBill> bills,
+    required Map<String, Student> byStudent,
+    required Map<String, String> names,
+    required Map<String, String> sections,
+    required Map<String, List<Payment>> payments,
+    Map<String, double> lifetimeOutstanding = const {},
+  }) {
+    return [
+      for (var i = 0; i < bills.length; i++)
+        _ReportExcel.studentBillRow(
+          serial: '${i + 1}',
+          student: byStudent[bills[i].studentId],
+          fallbackId: bills[i].studentId,
+          fallbackName: StudentNames.resolve(
+            names,
+            bills[i].studentId,
+            bills[i].studentNameSnapshot,
+          ),
+          fallbackRoom: bills[i].roomNoSnapshot,
+          sections: sections,
+          bill: bills[i],
+          payments: payments[bills[i].studentId] ?? const [],
+          lifetimeOutstanding: lifetimeOutstanding[bills[i].studentId] ?? 0,
+        ),
+    ];
+  }
+
   Future<Map<String, Student>> _studentsById() async => {
         for (final student in await _db.studentsDao.getAll())
           student.studentId: student,
@@ -877,6 +912,9 @@ class _ReportExcel {
     'Security Deposit',
     'Deposit Status',
     'Student remarks',
+    'Billing ID',
+    'Bill month',
+    'Bill date',
     'Slip No',
     'Bill Rent',
     'Bill Food',
@@ -890,8 +928,11 @@ class _ReportExcel {
     'Promise date',
     'Promise note',
     'Bill remarks',
+    'Payment IDs',
     'Receipt Nos',
     'Paper S. Nos',
+    'Payment dates',
+    'Payment amounts',
     'Payment methods',
     'Received by',
     'Payment remarks',
@@ -920,6 +961,8 @@ class _ReportExcel {
     double lifetimeOutstanding = 0,
   }) {
     final room = student?.roomNo ?? fallbackRoom;
+    final orderedPayments = [...payments]
+      ..sort((a, b) => a.date.compareTo(b.date));
     return [
       serial ?? '-',
       _text(student?.studentId ?? fallbackId),
@@ -945,6 +988,9 @@ class _ReportExcel {
       student == null ? '-' : amount(student.securityDeposit),
       student?.securityDepositStatus.label ?? '-',
       _text(student?.notes),
+      _text(bill?.billingId),
+      bill == null ? '-' : Formatters.monthLong(bill.month),
+      bill == null ? '-' : Formatters.date(bill.billDate),
       _text(bill?.slipNo),
       bill == null ? '-' : amount(bill.rent),
       bill == null ? '-' : amount(bill.food),
@@ -958,18 +1004,21 @@ class _ReportExcel {
       bill == null ? '-' : FeePromise.label(bill),
       _text(bill?.promisedNote),
       _text(bill?.remarks),
-      _join(payments.map((p) => p.receiptNo)),
+      _join(orderedPayments.map((p) => p.paymentId)),
+      _join(orderedPayments.map((p) => p.receiptNo)),
       _join([
-        for (final p in payments)
+        for (final p in orderedPayments)
           if ((p.sNo ?? '').trim().isNotEmpty) p.sNo!.trim(),
       ]),
-      _join(payments.map((p) => p.paymentMethod.label)),
+      _join(orderedPayments.map((p) => Formatters.date(p.date))),
+      _join(orderedPayments.map((p) => amount(p.amountPaid))),
+      _join(orderedPayments.map((p) => p.paymentMethod.label)),
       _join([
-        for (final p in payments)
+        for (final p in orderedPayments)
           if ((p.receivedBy ?? '').trim().isNotEmpty) p.receivedBy!.trim(),
       ]),
       _join([
-        for (final p in payments)
+        for (final p in orderedPayments)
           if ((p.remarks ?? '').trim().isNotEmpty) p.remarks!.trim(),
       ]),
       amount(lifetimeOutstanding),

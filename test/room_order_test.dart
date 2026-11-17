@@ -92,6 +92,7 @@ void main() {
     expect(
       ledger.spreadsheetColumns,
       containsAll([
+        'S. No',
         'Student ID',
         'Father Name',
         'CNIC',
@@ -101,9 +102,15 @@ void main() {
         'Permanent Address',
         'Institution',
         'Monthly Rent',
+        'Billing ID',
+        'Bill month',
+        'Bill date',
         'Bill Rent',
+        'Payment IDs',
         'Receipt Nos',
         'Paper S. Nos',
+        'Payment dates',
+        'Payment amounts',
         'Payment remarks',
       ]),
     );
@@ -111,5 +118,13 @@ void main() {
       ledger.spreadsheetRows.first.length,
       ledger.spreadsheetColumns.length,
     );
+    expect(ledger.spreadsheetRows.first[0], '1');
+
+    final october = await reports.build(ReportType.monthlyIncome, DateTime(2026, 10));
+    expect(october.columns.first, 'S. No');
+    if (october.rows.isNotEmpty) {
+      expect(october.rows.first[0], '1');
+      expect(october.spreadsheetRows.first[0], '1');
+    }
   });
 }

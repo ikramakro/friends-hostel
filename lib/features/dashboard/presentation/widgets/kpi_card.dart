@@ -29,7 +29,12 @@ class KpiCard extends StatelessWidget {
     final theme = fluent.FluentTheme.of(context);
     final accent = warning ? AppColors.danger : color;
     final card = Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+      ),
       decoration: BoxDecoration(
         color: theme.cardColor,
         borderRadius: BorderRadius.circular(AppSpacing.radius),
@@ -42,26 +47,31 @@ class KpiCard extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(AppSpacing.sm),
             ),
-            child: Icon(icon, color: accent, size: 22),
+            child: Icon(icon, color: accent, size: 18),
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.typography.subtitle?.copyWith(
-                    fontWeight: FontWeight.bold,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: theme.typography.subtitle?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -77,10 +87,13 @@ class KpiCard extends StatelessWidget {
             ),
           ),
           if (onTap != null)
-            Icon(
-              fluent.FluentIcons.chevron_right,
-              size: 12,
-              color: AppColors.neutral,
+            const Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Icon(
+                fluent.FluentIcons.chevron_right,
+                size: 12,
+                color: AppColors.neutral,
+              ),
             ),
         ],
       ),

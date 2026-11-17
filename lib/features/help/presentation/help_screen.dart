@@ -46,7 +46,7 @@ class HelpScreen extends StatelessWidget {
       fluent.FluentIcons.print,
       [
         'Open a receipt and click Print to send it to the printer, or Open PDF to view it.',
-        'Filter a report, then export it as PDF, Excel, or a long image. Excel includes the full student, fee, and payment columns.',
+        'Filter a report, then export it as PDF, Excel, or a long image. PDF and Excel include the full student, fee, and payment columns.',
       ],
     ),
     (
